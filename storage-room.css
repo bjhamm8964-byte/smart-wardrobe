@@ -531,6 +531,12 @@
 .storage-name-form { display: grid; gap: 14px; padding: 20px; }
 .storage-name-form .storage-marker-name-input { width: 100%; }
 .storage-name-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.storage-locations-list { display: grid; gap: 10px; max-height: 60dvh; overflow-y: auto; }
+#storageLocationsTitle { min-width: 0; overflow-wrap: anywhere; }
+.storage-location-choice { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-body); color: var(--text-main); text-align: left; cursor: pointer; }
+.storage-location-choice:hover, .storage-location-choice:focus-visible { border-color: var(--accent); }
+.storage-location-choice img { width: 88px; height: 64px; object-fit: cover; border-radius: 6px; flex: 0 0 auto; }
+.storage-location-choice span { min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
 
 @media (max-width: 1100px) {
     .storage-toolbar { flex-wrap: wrap; }

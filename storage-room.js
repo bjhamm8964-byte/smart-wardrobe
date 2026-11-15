@@ -118,7 +118,7 @@
             </div>
             <div class="storage-unplaced-section">
                 <div class="storage-tray-head">
-                    <strong>待放置物品 <span class="storage-tray-count" id="storageTrayCount"></span></strong>
+                    <strong><span id="storageTrayLabel">待放置物品</span> <span class="storage-tray-count" id="storageTrayCount"></span></strong>
                     <button class="storage-collapse-btn" id="storageTrayToggle" type="button" aria-controls="storageUnplacedTray" aria-expanded="true">收起⌃</button>
                     <span class="storage-hint" id="storageTrayHint">编辑位置时，可拖到标记点或依次点击物品和标记点</span>
                     <input class="storage-tray-search" id="storageTraySearch" type="search" placeholder="搜索待放置物品…">
@@ -135,6 +135,12 @@
                         <button class="storage-btn primary" type="submit">确定</button>
                     </div>
                 </form>
+            </dialog>
+            <dialog class="storage-name-dialog" id="storageLocationsDialog" aria-labelledby="storageLocationsTitle">
+                <div class="storage-name-form">
+                    <div class="storage-drawer-head"><strong id="storageLocationsTitle">物品存放位置</strong><button type="button" class="storage-icon-btn" id="storageLocationsClose" aria-label="关闭位置列表">×</button></div>
+                    <div id="storageLocationsList" class="storage-locations-list"></div>
+                </div>
             </dialog>`;
         content.appendChild(section);
     }
@@ -160,6 +166,7 @@
         });
         $('#storageSceneFile').addEventListener('change', uploadScene);
         $('#storageDrawerClose').addEventListener('click', closeDrawer);
+        $('#storageLocationsClose').addEventListener('click', () => $('#storageLocationsDialog').close());
         $('#storageSceneLibraryToggle').addEventListener('click', () => {
             state.sceneLibraryCollapsed = !state.sceneLibraryCollapsed;
             applyCollapseState(true);
@@ -701,7 +708,7 @@
         remove.title = '删除这个位置';
         remove.textContent = '🗑️';
         remove.addEventListener('click', () => {
-            if (!window.confirm(`删除位置「${marker.name}」？其中物品会回到待放置区。`)) return;
+            if (!window.confirm(`删除位置「${marker.name}」？仅移除此处关联，其他位置会保留。`)) return;
             const room = currentRoom();
             room.markers = room.markers.filter(item => item.id !== marker.id);
             room.updatedAt = Date.now();
@@ -734,7 +741,7 @@
         action.type = 'button';
         action.className = 'storage-icon-btn';
         if (state.interaction === 'edit') {
-            action.title = '移回待放置区';
+            action.title = '移除此处关联（保留其他位置）';
             action.textContent = '↩';
             action.addEventListener('click', () => unassignItem(item.id, marker.id));
         } else {
@@ -752,17 +759,20 @@
         tray.replaceChildren();
         const placed = new Set(state.rooms.flatMap(room => room.markers.flatMap(marker => marker.itemIds.map(idString))));
         const allUnplaced = getInventory().filter(item => !placed.has(idString(item.id)));
+        const candidates = state.interaction === 'edit' ? getInventory() : allUnplaced;
         const visible = state.trayQuery
-            ? allUnplaced.filter(item => `${item.name || ''} ${item.cat || ''} ${item.remark || ''}`.toLowerCase().includes(state.trayQuery))
-            : allUnplaced;
-        $('#storageTrayCount').textContent = `${allUnplaced.length}件`;
+            ? candidates.filter(item => `${item.name || ''} ${item.cat || ''} ${item.remark || ''}`.toLowerCase().includes(state.trayQuery))
+            : candidates;
+        $('#storageTrayLabel').textContent = state.interaction === 'edit' ? '添加位置 · 全部物品' : '待放置物品';
+        $('#storageTraySearch').placeholder = state.interaction === 'edit' ? '搜索全部物品…' : '搜索待放置物品…';
+        $('#storageTrayCount').textContent = `${candidates.length}件`;
         $('#storageTrayHint').textContent = state.interaction === 'edit'
-            ? '拖到标记点，或先点物品再点标记点'
+            ? '同一物品可添加到多个场景；拖放只新增位置'
             : '未关联到任何位置的物品';
         if (!visible.length) {
             const empty = document.createElement('div');
             empty.className = 'storage-tray-empty';
-            empty.textContent = state.trayQuery ? '没有匹配的待放置物品' : (getInventory().length ? '所有物品都已安排位置 ✓' : '物品库还是空的');
+            empty.textContent = state.trayQuery ? '没有匹配的物品' : (getInventory().length ? '所有物品都已安排位置 ✓；切换编辑可继续添加位置' : '物品库还是空的');
             tray.append(empty);
             return;
         }
@@ -782,6 +792,13 @@
         name.className = 'storage-tray-card-name';
         name.textContent = item.name || '未命名物品';
         card.append(name);
+        const locationCount = findItemLocations(item.id).length;
+        if (locationCount) {
+            const badge = document.createElement('span');
+            badge.className = 'storage-item-row-meta';
+            badge.textContent = `已关联 ${locationCount} 个位置`;
+            card.append(badge);
+        }
         card.addEventListener('click', () => {
             if (state.interaction !== 'edit') return openItemDetail(item);
             state.selectedItemId = state.selectedItemId === idString(item.id) ? null : idString(item.id);
@@ -790,7 +807,7 @@
         });
         card.addEventListener('dragstart', event => {
             if (state.interaction !== 'edit') return event.preventDefault();
-            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.effectAllowed = 'copy';
             event.dataTransfer.setData('text/plain', idString(item.id));
         });
         bindTouchItemDrag(card, item);
@@ -875,9 +892,14 @@
         const marker = room && room.markers.find(item => item.id === markerId);
         const item = findItem(itemId);
         if (!room || !marker || !item) return;
-        state.rooms.forEach(storageRoom => storageRoom.markers.forEach(point => {
-            point.itemIds = point.itemIds.filter(id => idString(id) !== idString(itemId));
-        }));
+        if (marker.itemIds.some(id => idString(id) === idString(itemId))) {
+            state.selectedItemId = null;
+            state.selectedMarkerId = marker.id;
+            renderStorageRoom();
+            openDrawer();
+            showToast('此位置已有关联，无需重复添加');
+            return;
+        }
         marker.itemIds.push(idString(itemId));
         room.updatedAt = Date.now();
         state.selectedMarkerId = marker.id;
@@ -885,7 +907,7 @@
         saveRooms(true);
         renderStorageRoom();
         openDrawer();
-        showToast(`已将「${item.name || '物品'}」放到「${marker.name}」`);
+        showToast(`已新增位置：${room.name} › ${marker.name}（保留其他位置）`);
     }
 
     function unassignItem(itemId, markerId) {
@@ -983,19 +1005,47 @@
         if (!$('#storageRoomMode')?.hidden) renderStorageRoom();
     }
 
-    function findItemLocation(itemId) {
+    function findItemLocations(itemId) {
         const targetId = idString(itemId);
+        const locations = [];
         for (const room of state.rooms) {
-            const marker = room.markers.find(point => point.itemIds.some(id => idString(id) === targetId));
-            if (marker) return { room, marker };
+            for (const marker of room.markers) {
+                if (marker.itemIds.some(id => idString(id) === targetId)) locations.push({ room, marker });
+            }
         }
-        return null;
+        return locations;
     }
 
-    function locateItemInStorageRoom(itemId) {
+    function locateItemInStorageRoom(itemId, targetLocation=null) {
         const item = findItem(itemId);
         if (!item) return;
-        const location = findItemLocation(itemId);
+        const locations = findItemLocations(itemId);
+        if (!targetLocation && locations.length > 1) {
+            setWorkspaceMode('storage');
+            const dialog = $('#storageLocationsDialog');
+            const list = $('#storageLocationsList');
+            list.replaceChildren();
+            $('#storageLocationsTitle').textContent = `${item.name || '物品'} · ${locations.length} 个位置`;
+            locations.forEach(location => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'storage-location-choice';
+                if (location.room.thumbnail || location.room.image) {
+                    const image = document.createElement('img');
+                    image.src = location.room.thumbnail || location.room.image;
+                    image.alt = '';
+                    button.append(image);
+                }
+                const label = document.createElement('span');
+                label.textContent = `${location.room.name} › ${location.marker.name}`;
+                button.append(label);
+                button.addEventListener('click', () => { dialog.close(); locateItemInStorageRoom(itemId, location); });
+                list.append(button);
+            });
+            if (!dialog.open) dialog.showModal();
+            return;
+        }
+        const location = targetLocation || locations[0];
         window.clearTimeout(state.trackingTimer);
         state.trayQuery = '';
         if ($('#storageTraySearch')) $('#storageTraySearch').value = '';
