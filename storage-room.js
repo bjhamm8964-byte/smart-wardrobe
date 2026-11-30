@@ -21,6 +21,7 @@
         toastTimer: 0,
         trackingTimer: 0,
         trayQuery: '',
+        trayScope: 'unplaced',
         sceneLibraryCollapsed: false,
         trayCollapsed: false
     };
@@ -120,6 +121,7 @@
                 <div class="storage-tray-head">
                     <strong><span id="storageTrayLabel">待放置物品</span> <span class="storage-tray-count" id="storageTrayCount"></span></strong>
                     <button class="storage-collapse-btn" id="storageTrayToggle" type="button" aria-controls="storageUnplacedTray" aria-expanded="true">收起⌃</button>
+                    <select id="storageTrayScope" class="storage-tray-search" aria-label="物品放置状态"><option value="unplaced">待放置物品</option><option value="placed">已放置 · 添加其他位置</option></select>
                     <span class="storage-hint" id="storageTrayHint">编辑位置时，可拖到标记点或依次点击物品和标记点</span>
                     <input class="storage-tray-search" id="storageTraySearch" type="search" placeholder="搜索待放置物品…">
                 </div>
@@ -177,6 +179,11 @@
         });
         $('#storageTraySearch').addEventListener('input', event => {
             state.trayQuery = event.target.value.trim().toLowerCase();
+            renderTray();
+        });
+        $('#storageTrayScope').addEventListener('change', event => {
+            state.trayScope = event.target.value;
+            state.selectedItemId = null;
             renderTray();
         });
     }
@@ -759,20 +766,22 @@
         tray.replaceChildren();
         const placed = new Set(state.rooms.flatMap(room => room.markers.flatMap(marker => marker.itemIds.map(idString))));
         const allUnplaced = getInventory().filter(item => !placed.has(idString(item.id)));
-        const candidates = state.interaction === 'edit' ? getInventory() : allUnplaced;
+        const showPlaced = state.trayScope === 'placed';
+        const candidates = showPlaced ? getInventory().filter(item => placed.has(idString(item.id))) : allUnplaced;
         const visible = state.trayQuery
             ? candidates.filter(item => `${item.name || ''} ${item.cat || ''} ${item.remark || ''}`.toLowerCase().includes(state.trayQuery))
             : candidates;
-        $('#storageTrayLabel').textContent = state.interaction === 'edit' ? '添加位置 · 全部物品' : '待放置物品';
-        $('#storageTraySearch').placeholder = state.interaction === 'edit' ? '搜索全部物品…' : '搜索待放置物品…';
+        $('#storageTrayLabel').textContent = showPlaced ? '已放置 · 添加其他位置' : '待放置物品';
+        $('#storageTrayScope').value = state.trayScope;
+        $('#storageTraySearch').placeholder = showPlaced ? '搜索已放置物品…' : '搜索待放置物品…';
         $('#storageTrayCount').textContent = `${candidates.length}件`;
         $('#storageTrayHint').textContent = state.interaction === 'edit'
-            ? '同一物品可添加到多个场景；拖放只新增位置'
-            : '未关联到任何位置的物品';
+            ? (showPlaced ? '再次拖放可添加其他位置，原有位置保留' : '拖放成功即移出此栏；可切换“已放置”添加其他位置')
+            : (showPlaced ? '已关联位置的物品；切换编辑可添加其他位置' : '未关联到任何位置的物品');
         if (!visible.length) {
             const empty = document.createElement('div');
             empty.className = 'storage-tray-empty';
-            empty.textContent = state.trayQuery ? '没有匹配的物品' : (getInventory().length ? '所有物品都已安排位置 ✓；切换编辑可继续添加位置' : '物品库还是空的');
+            empty.textContent = state.trayQuery ? '没有匹配的物品' : (showPlaced ? '还没有已放置物品' : (getInventory().length ? '所有物品都已放好 ✓' : '物品库还是空的'));
             tray.append(empty);
             return;
         }
@@ -1051,6 +1060,7 @@
         if ($('#storageTraySearch')) $('#storageTraySearch').value = '';
 
         if (!location) {
+            state.trayScope = 'unplaced';
             state.trayCollapsed = false;
             applyCollapseState(true);
             state.interaction = 'edit';
