@@ -533,6 +533,10 @@
 .storage-name-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .storage-size-choice { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere; }
 .storage-size-choice input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--accent); }
+.storage-stock-row { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.storage-stock-row span { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.storage-stock-row input { width: 80px; flex: 0 0 80px; padding: 8px; }
+.storage-name-actions { flex-wrap: wrap; }
 .storage-name-dialog { max-height: 85dvh; overflow-y: auto; }
 .storage-locations-list { display: grid; gap: 10px; max-height: 60dvh; overflow-y: auto; }
 #storageLocationsTitle { min-width: 0; overflow-wrap: anywhere; }

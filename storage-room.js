@@ -22,6 +22,7 @@
         trackingTimer: 0,
         trayQuery: '',
         trayScope: 'unplaced',
+        stockFilter: 'all',
         sceneLibraryCollapsed: false,
         trayCollapsed: false
     };
@@ -59,6 +60,7 @@
                 x: Math.min(100, Math.max(0, Number(marker.x) || 50)),
                 y: Math.min(100, Math.max(0, Number(marker.y) || 50)),
                 itemIds: Array.isArray(marker.itemIds) ? [...new Set(marker.itemIds.map(idString))] : [],
+                itemStock: Object.fromEntries((Array.isArray(marker.itemIds) ? marker.itemIds : []).filter(id => Array.isArray(marker.itemStock?.[idString(id)])).map(id => [idString(id), normalizeStock(marker.itemStock[idString(id)])])),
                 itemSizes: Object.fromEntries((Array.isArray(marker.itemIds) ? marker.itemIds : []).map(id => [idString(id), Array.isArray(marker.itemSizes?.[idString(id)]) && marker.itemSizes[idString(id)].length ? [...new Set(marker.itemSizes[idString(id)].filter(s => typeof s === 'string'))] : null]))
             })) : []
         }));
@@ -123,6 +125,7 @@
                     <strong><span id="storageTrayLabel">待放置物品</span> <span class="storage-tray-count" id="storageTrayCount"></span></strong>
                     <button class="storage-collapse-btn" id="storageTrayToggle" type="button" aria-controls="storageUnplacedTray" aria-expanded="true">收起⌃</button>
                     <select id="storageTrayScope" class="storage-tray-search" aria-label="物品放置状态"><option value="unplaced">待放置物品</option><option value="placed">已放置 · 添加其他位置</option></select>
+                    <select id="storageStockFilter" class="storage-tray-search" aria-label="库存状态筛选"><option value="all">全新 + 在用</option><option value="new">仅全新</option><option value="used">仅在用</option></select>
                     <span class="storage-hint" id="storageTrayHint">编辑位置时，可拖到标记点或依次点击物品和标记点</span>
                     <input class="storage-tray-search" id="storageTraySearch" type="search" placeholder="搜索待放置物品…">
                 </div>
@@ -187,6 +190,7 @@
             state.selectedItemId = null;
             renderTray();
         });
+        $('#storageStockFilter').addEventListener('change', event => { state.stockFilter=event.target.value; renderTray(); });
     }
 
     async function initStorageRoomMode() {
@@ -743,9 +747,9 @@
         meta.className = 'storage-item-row-meta';
         meta.textContent = `${item.cat || '未分类'} · ${placementSizeLabel(marker, item.id)}`;
         text.append(name, meta);
-        if (state.interaction === 'edit' && itemSizeNames(item).length) {
+        if (state.interaction === 'edit') {
             const editSizes = document.createElement('button');
-            editSizes.type = 'button'; editSizes.className = 'storage-btn'; editSizes.textContent = '修改尺码';
+            editSizes.type = 'button'; editSizes.className = 'storage-btn'; editSizes.textContent = '数量 / 使用 / 移动';
             editSizes.addEventListener('click', event => { event.stopPropagation(); assignItemToMarker(item.id, marker.id); });
             text.append(editSizes);
         }
@@ -772,18 +776,21 @@
         if (!tray) return;
         tray.replaceChildren();
         const placed = new Set(state.rooms.flatMap(room => room.markers.flatMap(marker => marker.itemIds.map(idString))));
-        const allUnplaced = getInventory().filter(item => !placed.has(idString(item.id)) || unplacedSizes(item).length > 0);
+        const allUnplaced = getInventory().filter(item => remainingStock(item).some(row => row.qty > 0));
         const showPlaced = state.trayScope === 'placed';
-        const candidates = showPlaced ? getInventory().filter(item => placed.has(idString(item.id))) : allUnplaced;
+        const candidates = (showPlaced ? getInventory().filter(item => placed.has(idString(item.id))) : allUnplaced).filter(item => state.stockFilter === 'all' || (showPlaced ? findItemLocations(item.id).flatMap(({marker})=>marker.itemStock?.[idString(item.id)] || []) : remainingStock(item)).some(row=>row.type===state.stockFilter && row.qty>0));
         const visible = state.trayQuery
             ? candidates.filter(item => `${item.name || ''} ${item.cat || ''} ${item.remark || ''}`.toLowerCase().includes(state.trayQuery))
             : candidates;
-        $('#storageTrayLabel').textContent = showPlaced ? '已放置 · 添加其他位置' : '待放置物品';
+        const total = getInventory().reduce((sum,item) => sum + stockTotal(stockBins(item)), 0);
+        const pending = getInventory().reduce((sum,item) => sum + stockTotal(remainingStock(item)), 0);
+        $('#storageTrayHint').title = `已定位 ${total-pending} / ${total} 件`;
+        $('#storageTrayLabel').textContent = showPlaced ? '已放置 · 数量管理' : '待整理物品';
         $('#storageTrayScope').value = state.trayScope;
         $('#storageTraySearch').placeholder = showPlaced ? '搜索已放置物品…' : '搜索待放置物品…';
-        $('#storageTrayCount').textContent = `${candidates.length}件`;
+        $('#storageTrayCount').textContent = `${candidates.length}种 · 已定位 ${total-pending}/${total}件`;
         $('#storageTrayHint').textContent = state.interaction === 'edit'
-            ? (showPlaced ? '再次拖放可添加其他位置，原有位置保留' : '拖放成功即移出此栏；可切换“已放置”添加其他位置')
+            ? (showPlaced ? '拖放分配剩余数量；移动已有数量请点位置内的“数量 / 使用 / 移动”' : '按尺码、全新/在用分配；全部放好后卡片消失')
             : (showPlaced ? '已关联位置的物品；切换编辑可添加其他位置' : '未关联到任何位置的物品');
         if (!visible.length) {
             const empty = document.createElement('div');
@@ -808,10 +815,10 @@
         name.className = 'storage-tray-card-name';
         name.textContent = item.name || '未命名物品';
         card.append(name);
-        const remaining = unplacedSizes(item);
+        const remaining = remainingStock(item).filter(row => row.qty > 0);
         if (remaining.length && state.trayScope !== 'placed') {
             const pending = document.createElement('span'); pending.className = 'storage-item-row-meta';
-            pending.textContent = `待放置：${remaining.join('、')}`; card.append(pending);
+            pending.textContent = `待整理：${stockLabel(remaining)}`; card.append(pending);
         }
         const locationCount = findItemLocations(item.id).length;
         if (locationCount) {
@@ -913,8 +920,68 @@
     }
 
     function placementSizeLabel(marker, itemId) {
+        if (Array.isArray(marker.itemStock?.[idString(itemId)])) return stockLabel(marker.itemStock[idString(itemId)]) || '尚未分配数量';
         const sizes = marker.itemSizes?.[idString(itemId)];
-        return Array.isArray(sizes) && sizes.length ? sizes.join('、') : '全部款式';
+        return `${Array.isArray(sizes) && sizes.length ? sizes.join('、') : '全部款式'} · 数量待分配`;
+    }
+
+    const count = value => Number.isFinite(Number(value)) ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.floor(Number(value) || 0))) : 0;
+    const stockKey = row => JSON.stringify([row.size, row.type]);
+    const stockTotal = rows => rows.reduce((sum,row) => sum + row.qty, 0);
+    function normalizeStock(rows) {
+        const merged = new Map();
+        (Array.isArray(rows) ? rows : []).forEach(raw => {
+            if (!raw || !['new','used'].includes(raw.type)) return;
+            const row = {size: safeText(raw.size), type:raw.type, qty:count(raw.qty)};
+            const key = stockKey(row);
+            if (row.qty) merged.set(key, {...row,qty:row.qty + (merged.get(key)?.qty || 0)});
+        });
+        return [...merged.values()];
+    }
+    function stockBins(item) {
+        const bins = [];
+        for (const type of ['new','used']) {
+            let left = count(item[type === 'new' ? 'newQty' : 'usedQty']);
+            for (const [size,value] of Object.entries(item[type === 'new' ? 'sizeNew' : 'sizeUsed'] || {})) {
+                const qty = Math.min(left,count(value));
+                if (qty) bins.push({size,type,qty});
+                left -= qty;
+            }
+            if (left) bins.push({size:'',type,qty:left});
+        }
+        return bins;
+    }
+    function remainingStock(item, excludeMarker=null) {
+        const allocated = new Map();
+        findItemLocations(item.id).forEach(({marker}) => {
+            if (marker === excludeMarker) return;
+            (marker.itemStock?.[idString(item.id)] || []).forEach(row => allocated.set(stockKey(row),(allocated.get(stockKey(row)) || 0)+row.qty));
+        });
+        return stockBins(item).map(row => ({...row,qty:Math.max(0,row.qty-(allocated.get(stockKey(row)) || 0))}));
+    }
+    function stockLabel(rows) {
+        return rows.filter(row => row.qty > 0).map(row => `${row.size || '未分码'} · ${row.type === 'new' ? '全新' : '在用'} ${row.qty}`).join('；');
+    }
+    function validateStorageStock(items=getInventory()) {
+        for (const item of items) {
+            const limits = new Map(stockBins(item).map(row => [stockKey(row),row.qty]));
+            const allocated = new Map();
+            findItemLocations(item.id).forEach(({marker}) => (marker.itemStock?.[idString(item.id)] || []).forEach(row => allocated.set(stockKey(row),(allocated.get(stockKey(row)) || 0)+row.qty)));
+            for (const [key,qty] of allocated) if (qty > (limits.get(key) || 0)) {
+                const [size,type] = JSON.parse(key);
+                return `「${item.name}」${size || '未分码'} · ${type === 'new' ? '全新' : '在用'} 已有 ${qty} 件分配到位置。请先在储物间调整数量或转在用，再修改总库存。`;
+            }
+        }
+        return '';
+    }
+    function setMarkerStock(marker, itemId, rows) {
+        const id = idString(itemId), stock = normalizeStock(rows);
+        marker.itemStock = Object.fromEntries([...Object.entries(marker.itemStock || {}).filter(([key]) => key !== id),[id,stock]]);
+        if (stock.length && !marker.itemIds.includes(id)) marker.itemIds.push(id);
+        if (!stock.length) {
+            marker.itemIds = marker.itemIds.filter(key => idString(key) !== id);
+            if (marker.itemSizes) delete marker.itemSizes[id];
+        }
     }
 
     function unplacedSizes(item) {
@@ -924,62 +991,78 @@
         return itemSizeNames(item).filter(size => !placed.has(size));
     }
 
-    function choosePlacementSizes(item, marker, onConfirm) {
-        const dialog = document.createElement('dialog'); dialog.className = 'storage-name-dialog';
-        dialog.setAttribute('aria-label', '选择此位置的尺码');
-        const form = document.createElement('form'); form.className = 'storage-name-form';
-        const title = document.createElement('strong'); title.textContent = `${item.name || '物品'} · 放置哪些尺码？`;
-        title.style.overflowWrap = 'anywhere'; form.append(title);
-        const names = itemSizeNames(item), existing = marker.itemIds.includes(idString(item.id));
-        const saved = marker.itemSizes?.[idString(item.id)];
-        const initial = existing ? (Array.isArray(saved) ? saved : names) : unplacedSizes(item);
-        const inputs = names.map(size => {
-            const label = document.createElement('label'); label.className = 'storage-size-choice';
-            const input = document.createElement('input'); input.type = 'checkbox'; input.checked = initial.includes(size);
-            label.append(input, document.createTextNode(size)); form.append(label); return {size,input};
+    function choosePlacementStock(item, marker) {
+        const dialog=document.createElement('dialog');dialog.className='storage-name-dialog';dialog.setAttribute('aria-label','位置数量管理');
+        const form=document.createElement('form');form.className='storage-name-form';
+        const title=document.createElement('strong');title.textContent=item.name||'物品';title.style.overflowWrap='anywhere';form.append(title);
+        const hint=document.createElement('small');hint.textContent='填写此处实际数量。设为 0 仅取消位置分配，不扣总库存。';form.append(hint);
+        const saved=marker.itemStock?.[idString(item.id)]||[];
+        const rows=remainingStock(item,marker).map(bin=>{
+            const label=document.createElement('label');label.className='storage-stock-row';
+            const text=document.createElement('span');text.textContent=`${bin.size||'未分码'} · ${bin.type==='new'?'全新':'在用'}（最多 ${bin.qty}）`;
+            const input=document.createElement('input');input.type='number';input.min='0';input.step='1';input.max=String(bin.qty);
+            input.value=String(saved.find(row=>stockKey(row)===stockKey(bin))?.qty||0);input.setAttribute('aria-label',text.textContent);
+            label.append(text,input);form.append(label);return {bin,input};
         });
-        const error = document.createElement('span'); error.setAttribute('role','status'); form.append(error);
-        const actions = document.createElement('div'); actions.className = 'storage-name-actions';
-        const all = document.createElement('button'); all.type = 'button'; all.className = 'storage-btn'; all.textContent = '全部款式';
-        all.onclick = () => inputs.forEach(({input}) => { input.checked = true; });
-        const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'storage-btn'; cancel.textContent = '取消'; cancel.onclick = () => dialog.close();
-        const confirm = document.createElement('button'); confirm.type = 'submit'; confirm.className = 'storage-btn primary'; confirm.textContent = '放好';
-        actions.append(all,cancel,confirm); form.append(actions); dialog.append(form); document.body.append(dialog);
-        dialog.addEventListener('close', () => dialog.remove());
-        form.onsubmit = event => {
-            event.preventDefault(); const selected = inputs.filter(x => x.input.checked).map(x => x.size);
-            if (!selected.length) { error.textContent = '请至少选择一个尺码'; return; }
-            dialog.close(); onConfirm(selected.length === names.length ? null : selected);
-        };
-        dialog.showModal();
+        const error=document.createElement('span');error.setAttribute('role','status');form.append(error);
+        const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='storage-btn';b.textContent=label;b.onclick=fn;return b;};
+        const actions=document.createElement('div');actions.className='storage-name-actions';
+        actions.append(button('全部放这里',()=>rows.forEach(({bin,input})=>{input.value=bin.qty;})),button('取消',()=>dialog.close()),button('保存此处数量',()=>perform('save')));form.append(actions);
+        const destinations=state.rooms.flatMap(room=>room.markers.filter(point=>point!==marker).map(point=>({room,marker:point})));
+        const target=document.createElement('select');target.setAttribute('aria-label','移动目的地');
+        const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='选择移动目的地…';target.append(placeholder);
+        destinations.forEach((location,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=`${location.room.name} › ${location.marker.name}`;target.append(option);});
+        if(saved.length){
+            const help=document.createElement('small');help.textContent='移动 / 转在用：上方填写本次操作数量；原位置剩余数量自动保留。';
+            form.append(help,target,button('移动所填数量到所选位置',()=>perform('move')),button('所填全新数量转为在用（仍在此处）',()=>perform('use')));
+        }
+        let busy=false;
+        async function perform(mode){
+            if(busy)return;
+            const selected=rows.map(({bin,input})=>({...bin,qty:Number(input.value)}));
+            if(selected.some(row=>!Number.isSafeInteger(row.qty)||row.qty<0)){error.textContent='数量必须是非负整数';return;}
+            if(mode==='save'&&selected.some((row,index)=>row.qty>rows[index].bin.qty)){error.textContent='分配数量超过可用库存';return;}
+            const operation=selected.filter(row=>row.qty>0&&(mode!=='use'||row.type==='new'));
+            if(mode!=='save'&&!operation.length){error.textContent='请填写操作数量';return;}
+            if(mode!=='save'&&operation.some(row=>row.qty>(saved.find(old=>stockKey(old)===stockKey(row))?.qty||0))){error.textContent='操作数量超过此处已放数量';return;}
+            if(mode==='move'&&target.value===''){error.textContent='请先选择目的地';return;}
+            const before=JSON.parse(JSON.stringify(state.rooms)),beforeItem=JSON.parse(JSON.stringify(item));
+            busy=true;form.querySelectorAll('button').forEach(b=>{b.disabled=true;});
+            try{
+                if(mode==='save')setMarkerStock(marker,item.id,selected);
+                else{
+                    const next=saved.map(row=>({...row,qty:row.qty-(operation.find(op=>stockKey(op)===stockKey(row))?.qty||0)}));
+                    if(mode==='move'){
+                        const dest=destinations[Number(target.value)];
+                        setMarkerStock(dest.marker,item.id,[...(dest.marker.itemStock?.[idString(item.id)]||[]),...operation]);dest.room.updatedAt=Date.now();
+                    }else{
+                        item.sizeNew=item.sizeNew||{};item.sizeUsed=item.sizeUsed||{};
+                        operation.forEach(row=>{
+                            item.newQty=count(item.newQty)-row.qty;item.usedQty=count(item.usedQty)+row.qty;
+                            if(row.size){item.sizeNew[row.size]=count(item.sizeNew[row.size])-row.qty;item.sizeUsed[row.size]=count(item.sizeUsed[row.size])+row.qty;}
+                            next.push({...row,type:'used'});
+                        });
+                    }
+                    setMarkerStock(marker,item.id,next);
+                }
+                const problem=validateStorageStock();if(problem)throw new Error(problem);
+                if(mode==='use'){await localforage.setItem('inventory_v7',getInventory());if(typeof window.renderList==='function')window.renderList();}
+                await saveRooms(true);if(typeof window.recordUpdateTime==='function')window.recordUpdateTime();
+                state.selectedItemId=null;state.selectedMarkerId=marker.id;renderStorageRoom();openDrawer();dialog.close();
+                showToast(mode==='use'?'已转在用，总数量不变':mode==='move'?'已移动，总库存不变':'位置数量已保存');
+            }catch(err){
+                state.rooms=before;Object.assign(item,beforeItem);
+                if(mode==='use')await localforage.setItem('inventory_v7',getInventory()).catch(()=>{});
+                dialog.close();renderStorageRoom();window.alert(`操作未完成，已恢复原数量：${err.message}`);
+            }
+        }
+        form.onsubmit=e=>{e.preventDefault();perform('save');};
+        dialog.append(form);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
     }
 
-    function assignItemToMarker(itemId, markerId, sizes=undefined) {
-        const room = currentRoom();
-        const marker = room && room.markers.find(item => item.id === markerId);
-        const item = findItem(itemId);
-        if (!room || !marker || !item) return;
-        if (sizes === undefined && itemSizeNames(item).length) {
-            choosePlacementSizes(item, marker, selected => assignItemToMarker(itemId, markerId, selected));
-            return;
-        }
-        if (sizes === undefined && marker.itemIds.some(id => idString(id) === idString(itemId))) {
-            state.selectedItemId = null;
-            state.selectedMarkerId = marker.id;
-            renderStorageRoom();
-            openDrawer();
-            showToast('此位置已有关联，无需重复添加');
-            return;
-        }
-        if (!marker.itemIds.includes(idString(itemId))) marker.itemIds.push(idString(itemId));
-        marker.itemSizes = Object.fromEntries([...Object.entries(marker.itemSizes || {}).filter(([id]) => id !== idString(itemId)), [idString(itemId), sizes || null]]);
-        room.updatedAt = Date.now();
-        state.selectedMarkerId = marker.id;
-        state.selectedItemId = null;
-        saveRooms(true);
-        renderStorageRoom();
-        openDrawer();
-        showToast(`已新增位置：${room.name} › ${marker.name}（保留其他位置）`);
+    function assignItemToMarker(itemId,markerId){
+        const marker=currentRoom()?.markers.find(point=>point.id===markerId),item=findItem(itemId);
+        if(marker&&item)choosePlacementStock(item,marker);
     }
 
     function unassignItem(itemId, markerId) {
@@ -988,6 +1071,7 @@
         if (!marker) return;
         marker.itemIds = marker.itemIds.filter(id => idString(id) !== idString(itemId));
         if (marker.itemSizes) delete marker.itemSizes[idString(itemId)];
+        if (marker.itemStock) delete marker.itemStock[idString(itemId)];
         room.updatedAt = Date.now();
         saveRooms(true);
         renderStorageRoom();
@@ -1038,10 +1122,11 @@
             } catch (error) {
                 console.error('保存储物间失败', error);
                 window.alert(`储物间保存失败：${error.message}`);
+                throw error;
             }
         };
         if (immediate) return write();
-        state.saveTimer = window.setTimeout(write, 180);
+        state.saveTimer = window.setTimeout(() => write().catch(error => console.error(error)), 180);
     }
 
     function getStorageRoomBackup() {
@@ -1093,7 +1178,7 @@
         const item = findItem(itemId);
         if (!item) return;
         const locations = findItemLocations(itemId);
-        if (!targetLocation && locations.length > 1) {
+        if (!targetLocation && (locations.length > 1 || (locations.length && stockTotal(remainingStock(item)) > 0))) {
             setWorkspaceMode('storage');
             const dialog = $('#storageLocationsDialog');
             const list = $('#storageLocationsList');
@@ -1115,10 +1200,16 @@
                 button.addEventListener('click', () => { dialog.close(); locateItemInStorageRoom(itemId, location); });
                 list.append(button);
             });
+            const pending=remainingStock(item).filter(row=>row.qty>0);
+            if(pending.length){
+                const button=document.createElement('button');button.type='button';button.className='storage-location-choice';
+                button.textContent=`尚未定位：${stockLabel(pending)} · 点击安排位置`;
+                button.onclick=()=>{dialog.close();locateItemInStorageRoom(itemId,{unplaced:true});};list.append(button);
+            }
             if (!dialog.open) dialog.showModal();
             return;
         }
-        const location = targetLocation || locations[0];
+        const location = targetLocation?.unplaced ? null : (targetLocation || locations[0]);
         window.clearTimeout(state.trackingTimer);
         state.trayQuery = '';
         if ($('#storageTraySearch')) $('#storageTraySearch').value = '';
@@ -1159,7 +1250,7 @@
             $('#storageSceneStage')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             target?.querySelector('.storage-marker')?.focus({ preventScroll: true });
         });
-        showToast(`已定位：${location.room.name} › ${location.marker.name}`);
+        showToast(`已定位：${location.room.name} › ${location.marker.name} · ${placementSizeLabel(location.marker, itemId)}`);
         state.trackingTimer = window.setTimeout(() => {
             document.querySelectorAll('.storage-marker-wrap.is-tracking').forEach(node => node.classList.remove('is-tracking'));
             document.querySelectorAll('.storage-item-row.is-tracked-item').forEach(node => node.classList.remove('is-tracked-item'));
@@ -1169,6 +1260,7 @@
     }
 
     window.initStorageRoomMode = initStorageRoomMode;
+    window.validateStorageStock = validateStorageStock;
     window.getStorageRoomBackup = getStorageRoomBackup;
     window.importStorageRoomBackup = importStorageRoomBackup;
     window.mergeStorageRoomBackup = mergeStorageRoomBackup;
