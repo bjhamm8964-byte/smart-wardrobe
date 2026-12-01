@@ -273,16 +273,22 @@
       repeating-conic-gradient(rgba(255,255,255,.025) 0 25%, transparent 0 50%) 0 / 24px 24px,
       #111;
     touch-action: none;
+    cursor: grab;
 }
+.storage-scene-stage.is-panning { cursor: grabbing; }
+.storage-scene-stage.is-adding-marker { cursor: crosshair; }
+#storageAddMarker[hidden] { display: none; }
+#storageAddMarker.active { background: var(--accent); color: var(--bg-body); }
 
 .storage-scene-frame {
     position: relative;
     display: inline-block;
     max-width: calc(100% - 24px);
     max-height: calc(100% - 24px);
-    transform: scale(var(--storage-zoom, 1));
+    transform: translate(0,0) scale(1);
     transform-origin: center;
-    transition: transform .18s ease;
+    transition: none;
+    will-change: transform;
     user-select: none;
 }
 
@@ -455,6 +461,9 @@
     background: rgba(0,0,0,.62);
 }
 .storage-zoom-controls button { width: 40px; height: 40px; border: 0; border-radius: 7px; color: #fff; background: rgba(255,255,255,.12); font-size: 18px; cursor: pointer; }
+.storage-zoom-controls .storage-fit-btn { width: auto; padding: 0 10px; font-size: 13px; white-space: nowrap; }
+.storage-zoom-controls button:disabled { opacity: .35; cursor: default; }
+#storageZoomLevel { min-width: 45px; align-self: center; text-align: center; color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; }
 
 .storage-location-drawer { overflow: hidden; }
 .storage-drawer-close { display: none; }

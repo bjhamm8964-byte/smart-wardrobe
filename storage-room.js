@@ -8,6 +8,7 @@
     let popoverResizeObserver = null;
     let activePopoverWrap = null;
     let popoverFrame = 0;
+    let viewportController = null;
     const state = {
         rooms: [],
         activeRoomId: null,
@@ -17,6 +18,10 @@
         trackingMarkerId: null,
         trackingItemId: null,
         zoom: 1,
+        panX: 0,
+        panY: 0,
+        addingMarker: false,
+        viewportRoomId: null,
         initialized: false,
         rendered: false,
         dirty: true,
@@ -96,6 +101,7 @@
                     <button class="storage-btn active" type="button" data-storage-interaction="browse">👁 浏览</button>
                     <button class="storage-btn" type="button" data-storage-interaction="edit">📍 编辑位置</button>
                 </div>
+                <button class="storage-btn" id="storageAddMarker" type="button" aria-pressed="false" hidden>📍 添加位置</button>
                 <button class="storage-btn primary" id="storageChangeScene" type="button">🖼️ 上传场景</button>
                 <input id="storageSceneFile" type="file" accept="image/*" hidden>
             </div>
@@ -175,6 +181,7 @@
         });
         $('#storageSceneFile').addEventListener('change', uploadScene);
         $('#storageDrawerClose').addEventListener('click', closeDrawer);
+        $('#storageAddMarker').addEventListener('click', () => { state.addingMarker=!state.addingMarker; syncInteractionButtons(); });
         $('#storageLocationsClose').addEventListener('click', () => $('#storageLocationsDialog').close());
         $('#storageSceneLibraryToggle').addEventListener('click', () => {
             state.sceneLibraryCollapsed = !state.sceneLibraryCollapsed;
@@ -267,6 +274,7 @@
 
     function setInteraction(mode) {
         state.interaction = mode === 'edit' ? 'edit' : 'browse';
+        state.addingMarker = false;
         state.selectedItemId = null;
         syncInteractionButtons();
         renderDrawer();
@@ -279,9 +287,16 @@
             button.setAttribute('aria-pressed', String(active));
         });
         const room = currentRoom();
+        const addButton=$('#storageAddMarker');
+        addButton.hidden=state.interaction!=='edit';
+        addButton.disabled=!room?.image;
+        addButton.setAttribute('aria-pressed',String(state.addingMarker));
+        addButton.classList.toggle('active',state.addingMarker);
+        addButton.textContent=state.addingMarker?'✖ 取消添加':'📍 添加位置';
+        $('#storageSceneStage')?.classList.toggle('is-adding-marker',state.addingMarker);
         $('#storageSceneHint').textContent = state.interaction === 'edit'
-            ? (room?.image ? '点击照片空白处添加标记；拖动标记可调整位置' : '上传场景照片后即可添加位置')
-            : '悬停或点击标记查看物品';
+            ? (room?.image ? (state.addingMarker?'点击照片放置新标记；拖动仍可浏览':'拖动画面浏览；拖动标记调整位置；点“添加位置”落点') : '上传场景照片后即可添加位置')
+            : '拖动画面 · 滚轮缩放 · 双击放大 · 点击标记查看物品';
         $('#storageTrayHint').textContent = state.interaction === 'edit'
             ? '拖到标记点放置；触屏长按后拖动，单击查看大图'
             : '单击物品查看大图；切换编辑后可拖放';
@@ -494,10 +509,15 @@
     }
 
     function renderScene() {
+        viewportController?.abort();
         popoverResizeObserver?.disconnect();
         activePopoverWrap = null;
         const stage = $('#storageSceneStage');
         const room = currentRoom();
+        if (state.viewportRoomId !== room?.id) {
+            state.zoom=1;state.panX=0;state.panY=0;state.addingMarker=false;
+            state.viewportRoomId=room?.id || null;
+        }
         $('#storageSceneTitle').textContent = room ? `🗺️ ${room.name}` : '尚未创建储物间';
         $('#storageSceneHint').textContent = state.interaction === 'edit'
             ? (room?.image ? '点击照片空白处添加标记；拖动标记可调整位置' : '上传场景照片后即可添加位置')
@@ -521,7 +541,6 @@
         const frame = document.createElement('div');
         frame.className = 'storage-scene-frame';
         frame.id = 'storageSceneFrame';
-        frame.style.setProperty('--storage-zoom', state.zoom);
         const image = document.createElement('img');
         image.className = 'storage-scene-image';
         image.alt = `${room.name}场景`;
@@ -533,27 +552,102 @@
         frame.append(image, layer);
         stage.append(frame);
         room.markers.forEach((marker, index) => layer.append(buildMarker(marker, index)));
-        image.addEventListener('load', schedulePopoverPosition);
-        frame.addEventListener('transitionend', schedulePopoverPosition);
+        image.addEventListener('load', applySceneViewport);
         if ('ResizeObserver' in window) {
-            popoverResizeObserver = new ResizeObserver(schedulePopoverPosition);
+            popoverResizeObserver = new ResizeObserver(applySceneViewport);
             popoverResizeObserver.observe(stage);
             popoverResizeObserver.observe(frame);
         }
-        frame.addEventListener('click', addMarkerFromScene);
+        bindSceneViewport(stage);
 
         const zoom = document.createElement('div');
         zoom.className = 'storage-zoom-controls';
-        zoom.innerHTML = '<button type="button" data-zoom="out" aria-label="缩小">−</button><button type="button" data-zoom="reset" aria-label="重置缩放">1:1</button><button type="button" data-zoom="in" aria-label="放大">＋</button>';
+        zoom.innerHTML = '<button type="button" data-zoom="out" aria-label="缩小">−</button><span id="storageZoomLevel" aria-live="polite">100%</span><button type="button" data-zoom="in" aria-label="放大">＋</button><button type="button" data-zoom="reset" class="storage-fit-btn" aria-label="适应画框并居中">⛶ 适应画框</button>';
         zoom.addEventListener('click', event => {
             const action = event.target.closest('[data-zoom]')?.dataset.zoom;
             if (!action) return;
-            if (action === 'in') state.zoom = Math.min(1.8, +(state.zoom + .15).toFixed(2));
-            if (action === 'out') state.zoom = Math.max(.55, +(state.zoom - .15).toFixed(2));
-            if (action === 'reset') state.zoom = 1;
-            frame.style.setProperty('--storage-zoom', state.zoom);
+            if (action === 'in') zoomSceneAt(state.zoom*1.25);
+            if (action === 'out') zoomSceneAt(state.zoom/1.25);
+            if (action === 'reset') {state.zoom=1;state.panX=0;state.panY=0;applySceneViewport();}
         });
         stage.append(zoom);
+        requestAnimationFrame(applySceneViewport);
+    }
+
+    function clampScenePan(value, imageSize, stageSize, zoom) {
+        const limit=Math.max(0,(imageSize*zoom-stageSize)/2);
+        return Math.max(-limit,Math.min(limit,value));
+    }
+
+    function applySceneViewport() {
+        const frame=$('#storageSceneFrame'),stage=$('#storageSceneStage');
+        if(!frame||!stage)return;
+        state.panX=clampScenePan(state.panX,frame.offsetWidth,stage.clientWidth,state.zoom);
+        state.panY=clampScenePan(state.panY,frame.offsetHeight,stage.clientHeight,state.zoom);
+        frame.style.transform=`translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+        const level=$('#storageZoomLevel');if(level)level.textContent=`${Math.round(state.zoom*100)}%`;
+        const out=$('[data-zoom="out"]',stage),inside=$('[data-zoom="in"]',stage);
+        if(out)out.disabled=state.zoom<=1;if(inside)inside.disabled=state.zoom>=5;
+        schedulePopoverPosition();
+    }
+
+    function zoomSceneAt(zoom, clientX, clientY) {
+        const stage=$('#storageSceneStage');if(!stage)return;
+        const rect=stage.getBoundingClientRect(),next=Math.max(1,Math.min(5,zoom));
+        const x=(clientX??(rect.left+rect.width/2))-(rect.left+rect.width/2);
+        const y=(clientY??(rect.top+rect.height/2))-(rect.top+rect.height/2);
+        const ratio=next/state.zoom;
+        state.panX=x-(x-state.panX)*ratio;state.panY=y-(y-state.panY)*ratio;
+        state.zoom=next;applySceneViewport();
+    }
+
+    function bindSceneViewport(stage) {
+        viewportController=new AbortController();const signal=viewportController.signal;
+        const pointers=new Map();let gesture=null,moved=false,lastTap=null,lastAdded=0;
+        const center=()=>{const points=[...pointers.values()];return {x:points.reduce((s,p)=>s+p.x,0)/points.length,y:points.reduce((s,p)=>s+p.y,0)/points.length};};
+        const distance=()=>{const p=[...pointers.values()];return p.length>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;};
+        const begin=()=>{const c=center();gesture={...c,panX:state.panX,panY:state.panY,zoom:state.zoom,distance:distance()};};
+        stage.addEventListener('pointerdown',event=>{
+            if(event.button!==0 || event.target.closest('button, input, select, .storage-marker-wrap, .storage-zoom-controls'))return;
+            if(!$('#storageSceneFrame'))return;
+            if(!pointers.size)moved=false;
+            pointers.set(event.pointerId,{x:event.clientX,y:event.clientY,onImage:!!event.target.closest('#storageSceneFrame')});
+            stage.setPointerCapture(event.pointerId);if(pointers.size>1)moved=true;begin();
+        },{signal});
+        stage.addEventListener('pointermove',event=>{
+            const pointer=pointers.get(event.pointerId);if(!pointer||!gesture)return;
+            pointer.x=event.clientX;pointer.y=event.clientY;
+            const c=center(),dx=c.x-gesture.x,dy=c.y-gesture.y;
+            if(Math.hypot(dx,dy)>5||pointers.size>1)moved=true;
+            if(!moved)return;
+            event.preventDefault();stage.classList.add('is-panning');
+            state.panX=gesture.panX;state.panY=gesture.panY;state.zoom=gesture.zoom;
+            if(pointers.size>1&&gesture.distance>0)zoomSceneAt(gesture.zoom*distance()/gesture.distance,gesture.x,gesture.y);
+            state.panX+=dx;state.panY+=dy;applySceneViewport();
+        },{signal});
+        const finish=event=>{
+            const pointer=pointers.get(event.pointerId);if(!pointer)return;
+            const tap=!moved&&pointers.size===1&&event.type==='pointerup';
+            pointers.delete(event.pointerId);if(stage.hasPointerCapture(event.pointerId))stage.releasePointerCapture(event.pointerId);
+            if(pointers.size)begin();else {gesture=null;stage.classList.remove('is-panning');}
+            if(tap&&pointer.onImage&&state.addingMarker){lastAdded=Date.now();lastTap=null;addMarkerFromScene(event);}
+            else if(tap&&event.pointerType!=='mouse'){
+                if(lastTap&&Date.now()-lastTap.time<330&&Math.hypot(event.clientX-lastTap.x,event.clientY-lastTap.y)<30){zoomSceneAt(state.zoom>1?1:2.5,event.clientX,event.clientY);lastTap=null;}
+                else lastTap={time:Date.now(),x:event.clientX,y:event.clientY};
+            }
+        };
+        stage.addEventListener('pointerup',finish,{signal});stage.addEventListener('pointercancel',finish,{signal});stage.addEventListener('lostpointercapture',finish,{signal});
+        stage.addEventListener('dblclick',event=>{
+            if(event.target.closest('button,.storage-marker-wrap,.storage-zoom-controls')||Date.now()-lastAdded<500)return;
+            event.preventDefault();zoomSceneAt(state.zoom>1?1:2.5,event.clientX,event.clientY);
+        },{signal});
+        stage.addEventListener('wheel',event=>{
+            if(event.target.closest('.storage-marker-popover,.storage-zoom-controls')||event.metaKey)return;
+            const delta=event.deltaY*(event.deltaMode===1?18:event.deltaMode===2?stage.clientHeight:1);
+            const next=Math.max(1,Math.min(5,state.zoom*Math.exp(-Math.max(-100,Math.min(100,delta))*.0025)));
+            if(next===state.zoom)return;
+            event.preventDefault();zoomSceneAt(next,event.clientX,event.clientY);
+        },{signal,passive:false});
     }
 
     function buildMarker(marker, index) {
@@ -680,7 +774,7 @@
     }
 
     function addMarkerFromScene(event) {
-        if (state.interaction !== 'edit' || event.target.closest('.storage-marker-wrap')) return;
+        if (state.interaction !== 'edit' || !state.addingMarker || event.target.closest('.storage-marker-wrap')) return;
         const room = currentRoom();
         const frame = $('#storageSceneFrame');
         if (!room || !frame) return;
@@ -689,6 +783,7 @@
         const y = Math.min(98, Math.max(2, (event.clientY - rect.top) / rect.height * 100));
         const marker = { id: uid('marker'), name: `位置 ${room.markers.length + 1}`, x, y, itemIds: [] };
         room.markers.push(marker);
+        state.addingMarker=false;
         room.updatedAt = Date.now();
         state.selectedMarkerId = marker.id;
         saveRooms();
@@ -750,7 +845,7 @@
             $('#storageDrawerTitle').textContent = '位置详情';
             const empty = document.createElement('div');
             empty.className = 'storage-drawer-empty';
-            empty.textContent = currentRoom()?.markers.length ? '点击场景中的标记点查看物品' : '切换到“编辑位置”，点击场景照片添加第一个标记点';
+            empty.textContent = currentRoom()?.markers.length ? '点击场景中的标记点查看物品' : '切换到“编辑位置”，点“添加位置”后在照片上落点';
             body.append(empty);
             return;
         }
@@ -1353,10 +1448,18 @@
         state.trackingMarkerId = location.marker.id;
         state.trackingItemId = idString(itemId);
         state.zoom = 1;
+        state.panX=0;state.panY=0;state.addingMarker=false;
         renderStorageRoom();
         setWorkspaceMode('storage');
         openDrawer();
         requestAnimationFrame(() => {
+            const frame=$('#storageSceneFrame');
+            if(frame){
+                state.zoom=2;
+                state.panX=-(location.marker.x/100-.5)*frame.offsetWidth*state.zoom;
+                state.panY=-(location.marker.y/100-.5)*frame.offsetHeight*state.zoom;
+                applySceneViewport();
+            }
             const target = [...document.querySelectorAll('.storage-marker-wrap')].find(node => node.dataset.markerId === location.marker.id);
             target?.classList.add('is-tracking');
             $('#storageSceneStage')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
