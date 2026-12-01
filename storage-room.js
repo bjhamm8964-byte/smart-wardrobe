@@ -5,6 +5,9 @@
     const MODE_KEY = 'wardrobe_workspace_mode_v1';
     const COLLAPSE_KEY = 'wardrobe_storage_collapse_v1';
     const MAX_SCENE_EDGE = 1920;
+    let popoverResizeObserver = null;
+    let activePopoverWrap = null;
+    let popoverFrame = 0;
     const state = {
         rooms: [],
         activeRoomId: null,
@@ -191,6 +194,8 @@
             renderTray();
         });
         $('#storageStockFilter').addEventListener('change', event => { state.stockFilter=event.target.value; renderTray(); });
+        window.addEventListener('resize', schedulePopoverPosition, {passive:true});
+        document.addEventListener('scroll', schedulePopoverPosition, {capture:true, passive:true});
         if (typeof window.bindHorizontalWheel === 'function') window.bindHorizontalWheel($('#storageUnplacedTray'));
     }
 
@@ -489,6 +494,8 @@
     }
 
     function renderScene() {
+        popoverResizeObserver?.disconnect();
+        activePopoverWrap = null;
         const stage = $('#storageSceneStage');
         const room = currentRoom();
         $('#storageSceneTitle').textContent = room ? `🗺️ ${room.name}` : '尚未创建储物间';
@@ -526,6 +533,13 @@
         frame.append(image, layer);
         stage.append(frame);
         room.markers.forEach((marker, index) => layer.append(buildMarker(marker, index)));
+        image.addEventListener('load', schedulePopoverPosition);
+        frame.addEventListener('transitionend', schedulePopoverPosition);
+        if ('ResizeObserver' in window) {
+            popoverResizeObserver = new ResizeObserver(schedulePopoverPosition);
+            popoverResizeObserver.observe(stage);
+            popoverResizeObserver.observe(frame);
+        }
         frame.addEventListener('click', addMarkerFromScene);
 
         const zoom = document.createElement('div');
@@ -574,7 +588,62 @@
         });
         bindMarkerMove(button, marker, wrap);
         wrap.append(button, buildPopover(marker));
+        let closeTimer = 0;
+        const position = () => { window.clearTimeout(closeTimer); activePopoverWrap = wrap; wrap.classList.add('is-popover-open'); positionStoragePopover(wrap); };
+        wrap.addEventListener('pointerenter', position);
+        wrap.addEventListener('focusin', position);
+        const closeLater = () => { closeTimer=window.setTimeout(()=>{if(!wrap.matches(':hover, :focus-within'))wrap.classList.remove('is-popover-open');},200); };
+        wrap.addEventListener('pointerleave', closeLater);
+        wrap.addEventListener('focusout', closeLater);
         return wrap;
+    }
+
+    function fitPopover(anchor, bounds, width, height) {
+        const gap = 8;
+        const centerX = (anchor.left + anchor.right) / 2;
+        const centerY = (anchor.top + anchor.bottom) / 2;
+        const candidates = [
+            {x:centerX-width/2, y:anchor.top-gap-height, side:'above'},
+            {x:centerX-width/2, y:anchor.bottom+gap, side:'below'},
+            {x:anchor.right+gap, y:centerY-height/2, side:'right'},
+            {x:anchor.left-gap-width, y:centerY-height/2, side:'left'}
+        ];
+        const clamp = point => ({...point,
+            x:Math.max(bounds.left,Math.min(bounds.right-width,point.x)),
+            y:Math.max(bounds.top,Math.min(bounds.bottom-height,point.y))});
+        const overlap = point => Math.max(0,Math.min(point.x+width,anchor.right)-Math.max(point.x,anchor.left)) * Math.max(0,Math.min(point.y+height,anchor.bottom)-Math.max(point.y,anchor.top));
+        const fitted = candidates.map(clamp);
+        return fitted.find(point => overlap(point) === 0) || fitted.sort((a,b)=>overlap(a)-overlap(b))[0];
+    }
+
+    function positionStoragePopover(wrap) {
+        const popover = $('.storage-marker-popover',wrap), button = $('.storage-marker',wrap);
+        const stage = $('#storageSceneStage'), frame = $('#storageSceneFrame');
+        if (!popover || !button || !stage || !frame || !wrap.isConnected) return;
+        const rect = stage.getBoundingClientRect();
+        const viewport = window.visualViewport;
+        const bounds = {
+            left:Math.max(rect.left,viewport?.offsetLeft || 0)+10,
+            top:Math.max(rect.top,viewport?.offsetTop || 0)+10,
+            right:Math.min(rect.right,(viewport?.offsetLeft || 0)+(viewport?.width || window.innerWidth))-10,
+            bottom:Math.min(rect.bottom,(viewport?.offsetTop || 0)+(viewport?.height || window.innerHeight))-10
+        };
+        if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) return;
+        const scale = frame.getBoundingClientRect().width / frame.offsetWidth || 1;
+        popover.style.width = `${Math.min(270,(bounds.right-bounds.left)/scale)}px`;
+        popover.style.maxHeight = `${(bounds.bottom-bounds.top)/scale}px`;
+        const box = popover.getBoundingClientRect();
+        const anchor = button.getBoundingClientRect();
+        const point = fitPopover(anchor,bounds,box.width,box.height);
+        const origin = wrap.getBoundingClientRect();
+        popover.style.left = `${(point.x-origin.left)/scale}px`;
+        popover.style.top = `${(point.y-origin.top)/scale}px`;
+        popover.dataset.side = point.side;
+    }
+
+    function schedulePopoverPosition() {
+        if (popoverFrame || !activePopoverWrap?.isConnected) return;
+        popoverFrame = requestAnimationFrame(() => { popoverFrame=0; if(activePopoverWrap?.isConnected)positionStoragePopover(activePopoverWrap); });
     }
 
     function buildPopover(marker) {
@@ -652,6 +721,7 @@
             marker.y = Math.min(98, Math.max(2, (event.clientY - rect.top) / rect.height * 100));
             wrap.style.left = `${marker.x}%`;
             wrap.style.top = `${marker.y}%`;
+            schedulePopoverPosition();
         });
         const finish = event => {
             if (pointerId !== event.pointerId) return;
