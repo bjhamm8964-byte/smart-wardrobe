@@ -537,6 +537,11 @@
 .storage-stock-row span { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
 .storage-stock-row input { width: 80px; flex: 0 0 80px; padding: 8px; }
 .storage-name-actions { flex-wrap: wrap; }
+.storage-stock-dialog { position: relative; }
+.storage-stock-title { padding-right: 34px; }
+.storage-window-close { position: absolute; top: 0; right: 0; width: 46px; height: 40px; border: 0; border-radius: 0 13px 0 0; background: transparent; color: var(--text-main); font: 28px/1 sans-serif; cursor: pointer; transition: background .15s, color .15s; }
+.storage-window-close:hover, .storage-window-close:focus-visible { background: #c42b1c; color: #fff; }
+.storage-window-close:disabled { opacity: .4; cursor: wait; }
 .storage-name-dialog { max-height: 85dvh; overflow-y: auto; }
 .storage-locations-list { display: grid; gap: 10px; max-height: 60dvh; overflow-y: auto; }
 #storageLocationsTitle { min-width: 0; overflow-wrap: anywhere; }

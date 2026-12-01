@@ -1,12 +1,12 @@
-const CACHE_NAME = 'wardrobe-cache-v27';  // 同物品多位置关联与导航
+const CACHE_NAME = 'wardrobe-cache-v28';  // 同物品多位置关联与导航
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
   './icon.png',
-  './storage-room.css?v=10.0.0',
-  './storage-room.js?v=10.0.0',
+  './storage-room.css?v=10.0.1',
+  './storage-room.js?v=10.0.1',
   './sw.js',
   'https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js',
   'https://unpkg.com/live2d-widget@3.1.4/lib/L2Dwidget.min.js'
