@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>我的藏宝箱 V10.0.1</title>
+    <title>我的藏宝箱 V10.0.2</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="./storage-room.css?v=10.0.1">
+    <link rel="stylesheet" href="./storage-room.css?v=10.0.2">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="./icon.png">
@@ -1757,7 +1757,7 @@ function renderList() {
             
             const exportData = {
                 meta: {
-                    version: "10.0.1",
+                    version: "10.0.2",
                     saveTime: timeStr,
                     description: "我的藏宝箱备份数据"
                 },
@@ -2435,9 +2435,24 @@ function initWaifuDrag(attempt = 0) {
         }
 
 		// 1. 核心逻辑：PC端颜色条拖拽滑动功能
+function bindHorizontalWheel(slider) {
+    if (!slider || slider.dataset.horizontalWheel) return;
+    slider.dataset.horizontalWheel = '1';
+    slider.addEventListener('wheel', event => {
+        if (event.ctrlKey || event.metaKey || slider.scrollWidth <= slider.clientWidth) return;
+        const raw = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+        const delta = raw * (event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? slider.clientWidth : 1);
+        const next = Math.max(0, Math.min(slider.scrollWidth - slider.clientWidth, slider.scrollLeft + delta));
+        if (next === slider.scrollLeft) return;
+        event.preventDefault();
+        slider.scrollLeft = next;
+    }, { passive: false });
+}
+
 function initColorBarScroll() {
     const slider = document.getElementById('filterBar');
     if (!slider) return;
+    bindHorizontalWheel(slider);
 
     let isDown = false;
     let startX;
@@ -2474,7 +2489,7 @@ function initColorBarScroll() {
 }
 
 	</script>
-	<script src="./storage-room.js?v=10.0.1"></script>
+	<script src="./storage-room.js?v=10.0.2"></script>
 	<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

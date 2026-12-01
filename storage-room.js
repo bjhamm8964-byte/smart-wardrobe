@@ -191,6 +191,7 @@
             renderTray();
         });
         $('#storageStockFilter').addEventListener('change', event => { state.stockFilter=event.target.value; renderTray(); });
+        if (typeof window.bindHorizontalWheel === 'function') window.bindHorizontalWheel($('#storageUnplacedTray'));
     }
 
     async function initStorageRoomMode() {
@@ -847,6 +848,10 @@
         let active = false;
         let ghost = null;
         let pointerId = null;
+        let startX = 0, startY = 0, suppressClickUntil = 0;
+        card.addEventListener('click', event => {
+            if (Date.now() < suppressClickUntil) { event.preventDefault(); event.stopImmediatePropagation(); }
+        }, true);
         const cleanup = () => {
             window.clearTimeout(timer);
             ghost?.remove();
@@ -858,6 +863,8 @@
         card.addEventListener('pointerdown', event => {
             if (event.pointerType === 'mouse' || state.interaction !== 'edit') return;
             pointerId = event.pointerId;
+            startX = event.clientX; startY = event.clientY;
+            suppressClickUntil = 0;
             timer = window.setTimeout(() => {
                 active = true;
                 card.setPointerCapture(pointerId);
@@ -872,7 +879,13 @@
         });
         card.addEventListener('pointermove', event => {
             if (event.pointerId !== pointerId) return;
-            if (!active) return;
+            if (!active) {
+                if (Math.hypot(event.clientX-startX, event.clientY-startY) > 8) {
+                    suppressClickUntil = Date.now() + 600;
+                    cleanup();
+                }
+                return;
+            }
             event.preventDefault();
             ghost.style.left = `${event.clientX}px`;
             ghost.style.top = `${event.clientY}px`;
@@ -883,13 +896,15 @@
             if (event.pointerId !== pointerId) return;
             window.clearTimeout(timer);
             if (active) {
+                suppressClickUntil = Date.now() + 600;
                 event.preventDefault();
                 const marker = document.elementFromPoint(event.clientX, event.clientY)?.closest('.storage-marker');
                 if (marker) assignItemToMarker(item.id, marker.dataset.markerId);
             }
             cleanup();
         });
-        card.addEventListener('pointercancel', cleanup);
+        card.addEventListener('pointercancel', () => { suppressClickUntil = Date.now() + 600; cleanup(); });
+        card.addEventListener('lostpointercapture', cleanup);
     }
 
     function itemVisual(item, placeholderClass) {

@@ -495,6 +495,8 @@
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
     opacity: 1;
+    touch-action: pan-x pinch-zoom;
+    -webkit-overflow-scrolling: touch;
     transition: min-height .32s cubic-bezier(.2,.8,.2,1), max-height .32s cubic-bezier(.2,.8,.2,1), padding .32s cubic-bezier(.2,.8,.2,1), opacity .2s ease;
 }
 .storage-tray-card {
@@ -506,7 +508,8 @@
     text-align: left;
     cursor: grab;
     user-select: none;
-    touch-action: pan-x;
+    touch-action: pan-x pinch-zoom;
+    -webkit-touch-callout: none;
 }
 .storage-tray-card:active { cursor: grabbing; }
 .storage-tray-card.selected { outline: 3px solid var(--accent); outline-offset: -3px; }
