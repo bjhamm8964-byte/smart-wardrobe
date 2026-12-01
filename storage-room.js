@@ -58,7 +58,8 @@
                 name: safeText(marker.name || `位置 ${markerIndex + 1}`),
                 x: Math.min(100, Math.max(0, Number(marker.x) || 50)),
                 y: Math.min(100, Math.max(0, Number(marker.y) || 50)),
-                itemIds: Array.isArray(marker.itemIds) ? [...new Set(marker.itemIds.map(idString))] : []
+                itemIds: Array.isArray(marker.itemIds) ? [...new Set(marker.itemIds.map(idString))] : [],
+                itemSizes: Object.fromEntries((Array.isArray(marker.itemIds) ? marker.itemIds : []).map(id => [idString(id), Array.isArray(marker.itemSizes?.[idString(id)]) && marker.itemSizes[idString(id)].length ? [...new Set(marker.itemSizes[idString(id)].filter(s => typeof s === 'string'))] : null]))
             })) : []
         }));
     }
@@ -581,7 +582,7 @@
             row.className = 'storage-popover-row';
             row.append(itemVisual(item, 'storage-mini-placeholder'));
             const name = document.createElement('span');
-            name.textContent = item.name || '未命名物品';
+            name.textContent = `${item.name || '未命名物品'} · ${placementSizeLabel(marker, item.id)}`;
             row.append(name);
             popover.append(row);
         });
@@ -740,8 +741,14 @@
         name.textContent = item.name || '未命名物品';
         const meta = document.createElement('div');
         meta.className = 'storage-item-row-meta';
-        meta.textContent = item.cat || '未分类';
+        meta.textContent = `${item.cat || '未分类'} · ${placementSizeLabel(marker, item.id)}`;
         text.append(name, meta);
+        if (state.interaction === 'edit' && itemSizeNames(item).length) {
+            const editSizes = document.createElement('button');
+            editSizes.type = 'button'; editSizes.className = 'storage-btn'; editSizes.textContent = '修改尺码';
+            editSizes.addEventListener('click', event => { event.stopPropagation(); assignItemToMarker(item.id, marker.id); });
+            text.append(editSizes);
+        }
         text.addEventListener('click', () => openItemDetail(item));
         row.append(text);
         const action = document.createElement('button');
@@ -765,7 +772,7 @@
         if (!tray) return;
         tray.replaceChildren();
         const placed = new Set(state.rooms.flatMap(room => room.markers.flatMap(marker => marker.itemIds.map(idString))));
-        const allUnplaced = getInventory().filter(item => !placed.has(idString(item.id)));
+        const allUnplaced = getInventory().filter(item => !placed.has(idString(item.id)) || unplacedSizes(item).length > 0);
         const showPlaced = state.trayScope === 'placed';
         const candidates = showPlaced ? getInventory().filter(item => placed.has(idString(item.id))) : allUnplaced;
         const visible = state.trayQuery
@@ -801,6 +808,11 @@
         name.className = 'storage-tray-card-name';
         name.textContent = item.name || '未命名物品';
         card.append(name);
+        const remaining = unplacedSizes(item);
+        if (remaining.length && state.trayScope !== 'placed') {
+            const pending = document.createElement('span'); pending.className = 'storage-item-row-meta';
+            pending.textContent = `待放置：${remaining.join('、')}`; card.append(pending);
+        }
         const locationCount = findItemLocations(item.id).length;
         if (locationCount) {
             const badge = document.createElement('span');
@@ -896,12 +908,62 @@
         return getInventory().find(item => idString(item.id) === id) || null;
     }
 
-    function assignItemToMarker(itemId, markerId) {
+    function itemSizeNames(item) {
+        return [...new Set([...Object.keys(item.sizeNew || {}), ...Object.keys(item.sizeUsed || {})])];
+    }
+
+    function placementSizeLabel(marker, itemId) {
+        const sizes = marker.itemSizes?.[idString(itemId)];
+        return Array.isArray(sizes) && sizes.length ? sizes.join('、') : '全部款式';
+    }
+
+    function unplacedSizes(item) {
+        const locations = findItemLocations(item.id);
+        if (locations.some(({marker}) => !Array.isArray(marker.itemSizes?.[idString(item.id)]))) return [];
+        const placed = new Set(locations.flatMap(({marker}) => marker.itemSizes[idString(item.id)]));
+        return itemSizeNames(item).filter(size => !placed.has(size));
+    }
+
+    function choosePlacementSizes(item, marker, onConfirm) {
+        const dialog = document.createElement('dialog'); dialog.className = 'storage-name-dialog';
+        dialog.setAttribute('aria-label', '选择此位置的尺码');
+        const form = document.createElement('form'); form.className = 'storage-name-form';
+        const title = document.createElement('strong'); title.textContent = `${item.name || '物品'} · 放置哪些尺码？`;
+        title.style.overflowWrap = 'anywhere'; form.append(title);
+        const names = itemSizeNames(item), existing = marker.itemIds.includes(idString(item.id));
+        const saved = marker.itemSizes?.[idString(item.id)];
+        const initial = existing ? (Array.isArray(saved) ? saved : names) : unplacedSizes(item);
+        const inputs = names.map(size => {
+            const label = document.createElement('label'); label.className = 'storage-size-choice';
+            const input = document.createElement('input'); input.type = 'checkbox'; input.checked = initial.includes(size);
+            label.append(input, document.createTextNode(size)); form.append(label); return {size,input};
+        });
+        const error = document.createElement('span'); error.setAttribute('role','status'); form.append(error);
+        const actions = document.createElement('div'); actions.className = 'storage-name-actions';
+        const all = document.createElement('button'); all.type = 'button'; all.className = 'storage-btn'; all.textContent = '全部款式';
+        all.onclick = () => inputs.forEach(({input}) => { input.checked = true; });
+        const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'storage-btn'; cancel.textContent = '取消'; cancel.onclick = () => dialog.close();
+        const confirm = document.createElement('button'); confirm.type = 'submit'; confirm.className = 'storage-btn primary'; confirm.textContent = '放好';
+        actions.append(all,cancel,confirm); form.append(actions); dialog.append(form); document.body.append(dialog);
+        dialog.addEventListener('close', () => dialog.remove());
+        form.onsubmit = event => {
+            event.preventDefault(); const selected = inputs.filter(x => x.input.checked).map(x => x.size);
+            if (!selected.length) { error.textContent = '请至少选择一个尺码'; return; }
+            dialog.close(); onConfirm(selected.length === names.length ? null : selected);
+        };
+        dialog.showModal();
+    }
+
+    function assignItemToMarker(itemId, markerId, sizes=undefined) {
         const room = currentRoom();
         const marker = room && room.markers.find(item => item.id === markerId);
         const item = findItem(itemId);
         if (!room || !marker || !item) return;
-        if (marker.itemIds.some(id => idString(id) === idString(itemId))) {
+        if (sizes === undefined && itemSizeNames(item).length) {
+            choosePlacementSizes(item, marker, selected => assignItemToMarker(itemId, markerId, selected));
+            return;
+        }
+        if (sizes === undefined && marker.itemIds.some(id => idString(id) === idString(itemId))) {
             state.selectedItemId = null;
             state.selectedMarkerId = marker.id;
             renderStorageRoom();
@@ -909,7 +971,8 @@
             showToast('此位置已有关联，无需重复添加');
             return;
         }
-        marker.itemIds.push(idString(itemId));
+        if (!marker.itemIds.includes(idString(itemId))) marker.itemIds.push(idString(itemId));
+        marker.itemSizes = Object.fromEntries([...Object.entries(marker.itemSizes || {}).filter(([id]) => id !== idString(itemId)), [idString(itemId), sizes || null]]);
         room.updatedAt = Date.now();
         state.selectedMarkerId = marker.id;
         state.selectedItemId = null;
@@ -924,6 +987,7 @@
         const marker = room && room.markers.find(item => item.id === markerId);
         if (!marker) return;
         marker.itemIds = marker.itemIds.filter(id => idString(id) !== idString(itemId));
+        if (marker.itemSizes) delete marker.itemSizes[idString(itemId)];
         room.updatedAt = Date.now();
         saveRooms(true);
         renderStorageRoom();
@@ -1046,7 +1110,7 @@
                     button.append(image);
                 }
                 const label = document.createElement('span');
-                label.textContent = `${location.room.name} › ${location.marker.name}`;
+                label.textContent = `${location.room.name} › ${location.marker.name} · ${placementSizeLabel(location.marker, itemId)}`;
                 button.append(label);
                 button.addEventListener('click', () => { dialog.close(); locateItemInStorageRoom(itemId, location); });
                 list.append(button);

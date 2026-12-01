@@ -531,6 +531,9 @@
 .storage-name-form { display: grid; gap: 14px; padding: 20px; }
 .storage-name-form .storage-marker-name-input { width: 100%; }
 .storage-name-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.storage-size-choice { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere; }
+.storage-size-choice input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--accent); }
+.storage-name-dialog { max-height: 85dvh; overflow-y: auto; }
 .storage-locations-list { display: grid; gap: 10px; max-height: 60dvh; overflow-y: auto; }
 #storageLocationsTitle { min-width: 0; overflow-wrap: anywhere; }
 .storage-location-choice { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-body); color: var(--text-main); text-align: left; cursor: pointer; }
