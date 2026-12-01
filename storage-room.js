@@ -126,7 +126,7 @@
                     <button class="storage-collapse-btn" id="storageTrayToggle" type="button" aria-controls="storageUnplacedTray" aria-expanded="true">收起⌃</button>
                     <select id="storageTrayScope" class="storage-tray-search" aria-label="物品放置状态"><option value="unplaced">待放置物品</option><option value="placed">已放置 · 添加其他位置</option></select>
                     <select id="storageStockFilter" class="storage-tray-search" aria-label="库存状态筛选"><option value="all">全新 + 在用</option><option value="new">仅全新</option><option value="used">仅在用</option></select>
-                    <span class="storage-hint" id="storageTrayHint">编辑位置时，可拖到标记点或依次点击物品和标记点</span>
+                    <span class="storage-hint" id="storageTrayHint">拖到标记点放置；单击物品查看大图</span>
                     <input class="storage-tray-search" id="storageTraySearch" type="search" placeholder="搜索待放置物品…">
                 </div>
                 <div class="storage-unplaced-tray" id="storageUnplacedTray"></div>
@@ -278,8 +278,8 @@
             ? (room?.image ? '点击照片空白处添加标记；拖动标记可调整位置' : '上传场景照片后即可添加位置')
             : '悬停或点击标记查看物品';
         $('#storageTrayHint').textContent = state.interaction === 'edit'
-            ? '拖到标记点，或先点物品再点标记点'
-            : '未关联到任何位置的物品';
+            ? '拖到标记点放置；触屏长按后拖动，单击查看大图'
+            : '单击物品查看大图；切换编辑后可拖放';
         document.querySelectorAll('.storage-tray-card').forEach(card => { card.draggable = state.interaction === 'edit'; });
     }
 
@@ -552,8 +552,10 @@
         button.type = 'button';
         button.className = `storage-marker${marker.id === state.selectedMarkerId ? ' selected' : ''}`;
         button.dataset.markerId = marker.id;
-        button.setAttribute('aria-label', `${marker.name}，${marker.itemIds.length}件物品`);
-        button.innerHTML = `<span>${marker.itemIds.length || index + 1}</span>`;
+        const summary = markerQuantitySummary(marker);
+        button.setAttribute('aria-label', `${marker.name}，${summary.label}`);
+        button.title = `${marker.name} · ${summary.label}`;
+        button.innerHTML = `<span>${summary.badge}</span>`;
         button.addEventListener('click', event => {
             event.stopPropagation();
             selectOrAssignMarker(marker.id);
@@ -580,11 +582,14 @@
         popover.className = 'storage-marker-popover';
         const title = document.createElement('div');
         title.className = 'storage-popover-title';
-        title.textContent = `${marker.name} · ${marker.itemIds.length}件`;
+        title.textContent = `${marker.name} · ${markerQuantitySummary(marker).label}`;
         popover.append(title);
         marker.itemIds.slice(0, 3).map(findItem).filter(Boolean).forEach(item => {
-            const row = document.createElement('div');
+            const row = document.createElement('button');
+            row.type = 'button';
             row.className = 'storage-popover-row';
+            row.title = '🔍 查看物品大图';
+            row.addEventListener('click', event => { event.stopPropagation(); openItemDetail(item); });
             row.append(itemVisual(item, 'storage-mini-placeholder'));
             const name = document.createElement('span');
             name.textContent = `${item.name || '未命名物品'} · ${placementSizeLabel(marker, item.id)}`;
@@ -599,7 +604,7 @@
         } else if (marker.itemIds.length > 3) {
             const more = document.createElement('div');
             more.className = 'storage-popover-more';
-            more.textContent = `另有 ${marker.itemIds.length - 3} 件，点击查看`;
+            more.textContent = `另有 ${marker.itemIds.length - 3} 种，点击标记查看全部`;
             popover.append(more);
         }
         return popover;
@@ -661,10 +666,6 @@
     }
 
     function selectOrAssignMarker(markerId) {
-        if (state.interaction === 'edit' && state.selectedItemId != null) {
-            assignItemToMarker(state.selectedItemId, markerId);
-            return;
-        }
         state.selectedMarkerId = markerId;
         document.querySelectorAll('.storage-marker').forEach(button => button.classList.toggle('selected', button.dataset.markerId === markerId));
         renderDrawer();
@@ -683,7 +684,7 @@
             body.append(empty);
             return;
         }
-        $('#storageDrawerTitle').textContent = `${marker.name} · ${marker.itemIds.length}件`;
+        $('#storageDrawerTitle').textContent = `${marker.name} · ${markerQuantitySummary(marker).label}`;
         if (state.interaction === 'edit') body.append(buildMarkerEditor(marker));
         const list = document.createElement('div');
         list.className = 'storage-drawer-list';
@@ -691,7 +692,7 @@
         if (!items.length) {
             const empty = document.createElement('div');
             empty.className = 'storage-drawer-empty';
-            empty.textContent = state.interaction === 'edit' ? '从下方选择物品，再点击这个标记点；桌面端也可以直接拖入。' : '这个位置目前没有物品';
+            empty.textContent = state.interaction === 'edit' ? '将下方物品拖入此标记；触屏请长按物品后拖动。单击物品可查看大图。' : '这个位置目前没有物品';
             list.append(empty);
         }
         items.forEach(item => list.append(buildDrawerItem(item, marker)));
@@ -739,7 +740,11 @@
         const row = document.createElement('div');
         row.className = `storage-item-row${idString(item.id) === state.trackingItemId ? ' is-tracked-item' : ''}`;
         row.dataset.itemId = idString(item.id);
-        row.append(itemVisual(item, 'storage-row-placeholder'));
+        const preview = document.createElement('button');
+        preview.type = 'button'; preview.className = 'storage-item-preview'; preview.title = '🔍 查看物品大图';
+        preview.setAttribute('aria-label', `查看 ${item.name || '物品'} 的大图`);
+        preview.append(itemVisual(item, 'storage-row-placeholder'));
+        preview.addEventListener('click', () => openItemDetail(item)); row.append(preview);
         const text = document.createElement('div');
         const name = document.createElement('div');
         name.className = 'storage-item-row-name';
@@ -828,12 +833,8 @@
             badge.textContent = `已关联 ${locationCount} 个位置`;
             card.append(badge);
         }
-        card.addEventListener('click', () => {
-            if (state.interaction !== 'edit') return openItemDetail(item);
-            state.selectedItemId = state.selectedItemId === idString(item.id) ? null : idString(item.id);
-            document.querySelectorAll('.storage-tray-card').forEach(button => button.classList.toggle('selected', button.dataset.itemId === state.selectedItemId));
-            showToast(state.selectedItemId ? '已选中物品，现在点击一个标记点' : '已取消选择');
-        });
+        card.title = '🔍 单击查看大图；拖到标记点放置';
+        card.addEventListener('click', () => openItemDetail(item));
         card.addEventListener('dragstart', event => {
             if (state.interaction !== 'edit') return event.preventDefault();
             event.dataTransfer.effectAllowed = 'copy';
@@ -932,6 +933,19 @@
 
     function itemSizeNames(item) {
         return [...new Set([...Object.keys(item.sizeNew || {}), ...Object.keys(item.sizeUsed || {})])];
+    }
+
+    function markerQuantitySummary(marker) {
+        const ids = [...new Set(marker.itemIds.map(idString))].filter(id => findItem(id));
+        let total = 0, unknown = 0;
+        ids.forEach(id => {
+            const stock = marker.itemStock?.[id];
+            if (Array.isArray(stock)) total += stockTotal(normalizeStock(stock));
+            else unknown++;
+        });
+        return {total, kinds:ids.length, unknown,
+            label:`${total}件 · ${ids.length}种${unknown ? `（另有${unknown}种数量待分配）` : ''}`,
+            badge:unknown ? (total ? `${total}+` : '?') : String(total)};
     }
 
     function placementSizeLabel(marker, itemId) {
@@ -1107,7 +1121,7 @@
     }
 
     function openItemDetail(item) {
-        if (typeof window.showDetail === 'function' && item.img) {
+        if (typeof window.showDetail === 'function') {
             window.showDetail(item.img, encodeURIComponent(item.remark || item.name || ''));
         } else {
             showToast(item.name || '未命名物品');
@@ -1258,7 +1272,7 @@
                 const card = [...document.querySelectorAll('.storage-tray-card')].find(node => node.dataset.itemId === idString(itemId));
                 card?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
             });
-            showToast(`「${item.name || '该物品'}」尚未设置位置，已在待放置区选中`);
+            showToast(`「${item.name || '该物品'}」还有未定位数量，请从待整理区拖入标记点`);
             return;
         }
 
