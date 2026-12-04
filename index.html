@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>我的藏宝箱 V10.1.8</title>
+    <title>我的藏宝箱 V10.1.9</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="./storage-room.css?v=10.1.8">
+    <link rel="stylesheet" href="./storage-room.css?v=10.1.9">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="./icon.png">
@@ -444,7 +444,7 @@
         <div class="layout-sidebar" id="sidebar">
             <h2 style="margin: 0 0 10px 0; font-size: 22px; display: flex; align-items: center; flex-wrap: wrap;">
                 <span id="currentFileTag" class="file-tag"></span>
-                <span style="display:flex; align-items:center; gap:10px;">📜 <span>我的藏宝箱</span></span>
+                <span class="app-heading">📜 <span>我的藏宝箱</span><small id="appVersion" class="app-version"></small></span>
             </h2>
             <div class="storage-bar-area">
                 <div class="storage-text"><span>📦 空间: 无限 (IndexedDB)</span></div>
@@ -837,6 +837,13 @@
             .storage-drawer-body { max-height: calc(min(62dvh, 100dvh - var(--safe-top) - var(--safe-bottom) - 20px) - 49px); }
         }
         .filter-return { display: none; }
+        .app-heading { display: inline-flex; align-items: baseline; gap: 8px; }
+        .app-version { color: var(--text-sub); font-size: 11px; font-weight: 600; white-space: nowrap; }
+        @media (max-width: 720px) and (orientation: portrait) {
+            /* Filters stay in the page flow so they cannot cover the first card. */
+            .layout-content > .filter-sticky { position: static; }
+            .main-wrapper { overflow-anchor: none; }
+        }
         @media (any-pointer: coarse) {
             .main-wrapper.tools-collapsed .layout-content {
                 position: relative;
@@ -929,7 +936,9 @@
         function appAlert(message) { return showAppMessage(message); }
         function appConfirm(message) { return showAppMessage(message, true); }
 
-        const currentModelName = 'koharu';
+        const appVersion = document.title.match(/V(\d+\.\d+\.\d+)$/)?.[1] || '';
+        document.getElementById('appVersion').textContent = appVersion ? `V${appVersion}` : '';
+        const currentModelName = 'koharu'; 
         const STORAGE_KEY = 'inventory_v7';
         const COLOR_KEY = 'wardrobe_colors_history';
         const THEME_KEY = 'wardrobe_theme';
@@ -1552,7 +1561,12 @@
 	        function toggleToolsPanel() {
 	            const wrapper = document.querySelector('.main-wrapper');
 	            if (!wrapper) return;
-	            applyToolsPanelState(!wrapper.classList.contains('tools-collapsed'));
+	            const collapsed = !wrapper.classList.contains('tools-collapsed');
+	            applyToolsPanelState(collapsed);
+	            if (collapsed && matchMedia('(max-width: 720px) and (orientation: portrait)').matches) {
+	                // The previous scroll offset belongs to the now-hidden form.
+	                window.scrollTo({ top: 0, behavior: 'instant' });
+	            }
 	        }
 
 	        function initToolsPanel() {
@@ -1992,7 +2006,7 @@ function renderList() {
 
             const exportData = {
                 meta: {
-                    version: "10.1.8",
+                    version: appVersion,
                     saveTime: timeStr,
                     description: "我的藏宝箱备份数据"
                 },
@@ -2724,7 +2738,7 @@ function initColorBarScroll() {
 }
 
 	</script>
-	<script src="./storage-room.js?v=10.1.8"></script>
+	<script src="./storage-room.js?v=10.1.9"></script>
 	<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
