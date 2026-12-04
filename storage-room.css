@@ -483,7 +483,13 @@
     background: var(--bg-body);
     font: inherit;
 }
-.storage-marker-name-input { flex: 1; }
+.storage-marker-name-input { flex: 1; min-width: 0; }
+.storage-marker-edit-row .storage-icon-btn { flex-shrink: 0; }
+.storage-marker-tags { display: grid; gap: 8px; margin-bottom: 14px; }
+.storage-marker-tags > strong { font-size: 13px; color: var(--accent); }
+.storage-text-tag { display: flex; align-items: center; gap: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-body); overflow-wrap: anywhere; white-space: pre-wrap; }
+.storage-text-tag > span { flex: 1; min-width: 0; }
+.storage-tag-action { flex-shrink: 0; width: 34px; height: 36px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text-main); cursor: pointer; }
 .storage-drawer-list { display: grid; gap: 8px; }
 
 .storage-item-row,

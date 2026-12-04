@@ -53,6 +53,18 @@
         return room && room.markers.find(marker => marker.id === state.selectedMarkerId) || null;
     }
 
+    function normalizeMarkerTags(value) {
+        if (!Array.isArray(value)) return [];
+        const ids = new Set();
+        return value.flatMap(tag => {
+            if (!tag || typeof tag.text !== 'string' || !tag.text.trim()) return [];
+            let id = safeText(tag.id || uid('tag'));
+            if (ids.has(id)) id = uid('tag');
+            ids.add(id);
+            return [{ id, text: tag.text.trim().slice(0, 120) }];
+        });
+    }
+
     function normalizeRooms(value) {
         if (!Array.isArray(value)) return [];
         return value.map((raw, roomIndex) => ({
@@ -65,6 +77,7 @@
             markers: Array.isArray(raw.markers) ? raw.markers.map((marker, markerIndex) => ({
                 id: safeText(marker.id || uid('marker')),
                 name: safeText(marker.name || `位置 ${markerIndex + 1}`),
+                tags: normalizeMarkerTags(marker.tags),
                 x: Math.min(100, Math.max(0, Number(marker.x) || 50)),
                 y: Math.min(100, Math.max(0, Number(marker.y) || 50)),
                 itemIds: Array.isArray(marker.itemIds) ? [...new Set(marker.itemIds.map(idString))] : [],
@@ -329,12 +342,13 @@
         renderStorageRoom();
     }
 
-    function askRoomName(title, value) {
+    function askRoomName(title, value, maxLength = 30) {
         const dialog = $('#storageNameDialog');
         const form = $('#storageNameForm');
         const input = $('#storageNameInput');
         $('#storageNameTitle').textContent = title;
         input.value = value;
+        input.maxLength = maxLength;
         return new Promise(resolve => {
             const finish = result => {
                 form.removeEventListener('submit', submit);
@@ -345,7 +359,7 @@
             };
             const submit = event => {
                 event.preventDefault();
-                if (input.reportValidity()) finish(input.value);
+                if (input.reportValidity() && input.value.trim()) finish(input.value.trim());
             };
             const cancel = event => {
                 event.preventDefault();
@@ -759,7 +773,20 @@
             row.append(name);
             popover.append(row);
         });
-        if (!marker.itemIds.length) {
+        const tags = marker.tags || [];
+        tags.slice(0, 3).forEach(tag => {
+            const label = document.createElement('div');
+            label.className = 'storage-text-tag';
+            label.textContent = `🏷️ ${tag.text}`;
+            popover.append(label);
+        });
+        if (tags.length > 3) {
+            const more = document.createElement('div');
+            more.className = 'storage-popover-more';
+            more.textContent = `另有 ${tags.length - 3} 个标签，点击标记查看全部`;
+            popover.append(more);
+        }
+        if (!marker.itemIds.length && !tags.length) {
             const empty = document.createElement('div');
             empty.className = 'storage-popover-more';
             empty.textContent = '这里还没有放置物品';
@@ -851,10 +878,11 @@
         }
         $('#storageDrawerTitle').textContent = `${marker.name} · ${markerQuantitySummary(marker).label}`;
         if (state.interaction === 'edit') body.append(buildMarkerEditor(marker));
+        if (marker.tags?.length) body.append(buildMarkerTags(marker));
         const list = document.createElement('div');
         list.className = 'storage-drawer-list';
         const items = marker.itemIds.map(findItem).filter(Boolean);
-        if (!items.length) {
+        if (!items.length && !marker.tags?.length) {
             const empty = document.createElement('div');
             empty.className = 'storage-drawer-empty';
             empty.textContent = state.interaction === 'edit' ? '将下方物品拖入此标记；触屏请长按物品后拖动。单击物品可查看大图。' : '这个位置目前没有物品';
@@ -881,6 +909,13 @@
             saveRooms(true);
             renderStorageRoom();
         });
+        const addTag = document.createElement('button');
+        addTag.type = 'button';
+        addTag.className = 'storage-icon-btn';
+        addTag.title = '添加其他物品标签';
+        addTag.setAttribute('aria-label', addTag.title);
+        addTag.textContent = '➕';
+        addTag.addEventListener('click', () => editMarkerTag(marker));
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'storage-icon-btn';
@@ -896,9 +931,65 @@
             renderStorageRoom();
             closeDrawer();
         });
-        row.append(input, remove);
+        row.append(input, addTag, remove);
         editor.append(label, row);
         return editor;
+    }
+
+    async function editMarkerTag(marker, tag = null) {
+        const room = currentRoom();
+        if (!room || !room.markers.includes(marker)) return;
+        const text = await askRoomName(tag ? '✏️ 编辑物品标签' : '🏷️ 添加物品标签', tag?.text || '', 120);
+        if (!text || !state.rooms.includes(room) || !room.markers.includes(marker)) return;
+        const tags = marker.tags || [];
+        marker.tags = tag ? tags.map(entry => entry.id === tag.id ? { ...entry, text } : entry) : [...tags, { id: uid('tag'), text }];
+        await saveMarkerTags(room, marker, tags);
+    }
+
+    async function saveMarkerTags(room, marker, previous) {
+        room.updatedAt = Date.now();
+        try {
+            await saveRooms(true);
+        } catch (error) {
+            marker.tags = previous;
+            showToast(`标签保存失败：${error.message}`);
+        }
+        renderStorageRoom();
+    }
+
+    function buildMarkerTags(marker) {
+        const section = document.createElement('div');
+        section.className = 'storage-marker-tags';
+        const title = document.createElement('strong');
+        title.textContent = '🏷️ 其他物品';
+        section.append(title);
+        marker.tags.forEach(tag => {
+            const row = document.createElement('div');
+            row.className = 'storage-text-tag';
+            const text = document.createElement('span');
+            text.textContent = tag.text;
+            row.append(text);
+            if (state.interaction === 'edit') {
+                const edit = document.createElement('button');
+                edit.type = 'button'; edit.className = 'storage-tag-action'; edit.textContent = '✏️';
+                edit.setAttribute('aria-label', `编辑标签：${tag.text}`);
+                edit.addEventListener('click', () => editMarkerTag(marker, tag));
+                const remove = document.createElement('button');
+                remove.type = 'button'; remove.className = 'storage-tag-action'; remove.textContent = '×';
+                remove.setAttribute('aria-label', `删除标签：${tag.text}`);
+                remove.addEventListener('click', async () => {
+                    if (!await appConfirm(`删除标签「${tag.text}」？不会影响库存物品。`)) return;
+                    const room = currentRoom();
+                    if (!room?.markers.includes(marker)) return;
+                    const previous = marker.tags;
+                    marker.tags = previous.filter(entry => entry.id !== tag.id);
+                    await saveMarkerTags(room, marker, previous);
+                });
+                row.append(edit, remove);
+            }
+            section.append(row);
+        });
+        return section;
     }
 
     function buildDrawerItem(item, marker) {
