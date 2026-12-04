@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>我的藏宝箱 V10.1.6</title>
+    <title>我的藏宝箱 V10.1.7</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="./storage-room.css?v=10.1.6">
+    <link rel="stylesheet" href="./storage-room.css?v=10.1.7">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="./icon.png">
@@ -571,7 +571,9 @@
 	            <span class="layout-toggle-text" aria-hidden="true"></span>
 	            <span class="sr-only" id="layoutToggleLabel">收起操作栏</span>
 	        </button>
+            <button class="filter-return" id="filterReturn" type="button" aria-controls="filterBar" hidden>↑ 置顶</button>
 	        <div class="layout-content">
+            <div id="inventoryTop" aria-hidden="true"></div>
             <div class="filter-sticky">
                 <input type="text" class="search-input" id="searchBox" placeholder="🔍 搜索..." oninput="renderList()">
                 <div class="filter-controls">
@@ -831,6 +833,35 @@
         @media (max-width: 720px) {
             .storage-location-drawer { max-height: min(62dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 20px)); }
             .storage-drawer-body { max-height: calc(min(62dvh, 100dvh - var(--safe-top) - var(--safe-bottom) - 20px) - 49px); }
+        }
+        .filter-return { display: none; }
+        @media (any-pointer: coarse) {
+            .main-wrapper.tools-collapsed .layout-content {
+                position: relative;
+                top: calc(4px - var(--page-pad));
+            }
+            .filter-return:not([hidden]) {
+                display: inline-flex; align-items: center; justify-content: center;
+                position: fixed; z-index: 41;
+                right: calc(16px + var(--safe-right)); bottom: calc(16px + var(--safe-bottom));
+                min-width: 78px; min-height: 44px; padding: 0 12px;
+                border: 1px solid var(--border); border-radius: 999px;
+                background: var(--bg-panel); color: var(--accent); box-shadow: 0 3px 10px var(--shadow);
+                font: inherit; font-size: 14px; font-weight: bold; cursor: pointer;
+            }
+        }
+        @media (orientation: portrait) and (any-pointer: coarse) {
+            .main-wrapper .layout-toggle, .main-wrapper.tools-collapsed .layout-toggle {
+                left: 50%; top: auto; bottom: calc(12px + var(--safe-bottom));
+                width: 78px; height: 44px; writing-mode: horizontal-tb;
+                transform: translateX(-50%);
+            }
+            .main-wrapper.has-filter-return .layout-toggle { left: calc(50% - 44px); }
+            .main-wrapper .filter-return:not([hidden]) {
+                right: auto; left: calc(50% + 44px); bottom: calc(12px + var(--safe-bottom));
+                transform: translateX(-50%);
+            }
+            .main-wrapper { padding-bottom: 62px; }
         }
     </style>
     <dialog id="appMessageDialog" class="app-message-dialog" aria-labelledby="appMessageTitle" aria-describedby="appMessageBody">
@@ -1526,6 +1557,49 @@
 	            applyToolsPanelState(localStorage.getItem(TOOLS_PANEL_KEY) === 'true', false);
 	        }
 
+            function initFilterReturn() {
+                const button = document.getElementById('filterReturn');
+                const filter = document.getElementById('filterBar');
+                const anchor = document.getElementById('inventoryTop');
+                const wrapper = button.closest('.main-wrapper');
+                const content = filter.closest('.layout-content');
+                const touch = matchMedia('(any-pointer: coarse)');
+                const viewport = window.visualViewport;
+                let pending = false;
+                const update = () => {
+                    pending = false;
+                    const filterBox = filter.getBoundingClientRect();
+                    const nav = content.querySelector('.workspace-mode-bar');
+                    const visibleTop = Math.max(viewport?.offsetTop || 0, nav?.getBoundingClientRect().bottom || 0);
+                    const show = touch.matches && !content.classList.contains('storage-mode-active') &&
+                        filterBox.height > 0 && filterBox.bottom <= visibleTop + 1;
+                    button.hidden = !show;
+                    wrapper.classList.toggle('has-filter-return', show);
+                };
+                const schedule = () => {
+                    if (pending) return;
+                    pending = true;
+                    requestAnimationFrame(update);
+                };
+                window.addEventListener('scroll', schedule, { passive: true, capture: true });
+                window.addEventListener('resize', schedule, { passive: true });
+                viewport?.addEventListener('resize', schedule, { passive: true });
+                viewport?.addEventListener('scroll', schedule, { passive: true });
+                touch.addEventListener('change', schedule);
+                new MutationObserver(schedule).observe(content, { attributes: true, attributeFilter: ['class'] });
+                if ('ResizeObserver' in window) {
+                    const observer = new ResizeObserver(schedule);
+                    observer.observe(filter);
+                    observer.observe(document.getElementById('sidebar'));
+                }
+                button.addEventListener('click', () => {
+                    const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0;
+                    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+                    window.scrollTo({ top: Math.max(0, window.scrollY + anchor.getBoundingClientRect().top - safeTop - 4), behavior });
+                });
+                schedule();
+            }
+
 	        window.onload = async function() {
             // 1. 初始化 localForage
             localforage.config({ name: 'MyTreasureBox' });
@@ -1553,6 +1627,7 @@
             updateTimeDisplay();
             renderList();
             if (typeof initStorageRoomMode === 'function') await initStorageRoomMode();
+            initFilterReturn();
             initPCScroll();
             initWaifu();
             initWaifuInteractions();
@@ -1915,7 +1990,7 @@ function renderList() {
 
             const exportData = {
                 meta: {
-                    version: "10.1.6",
+                    version: "10.1.7",
                     saveTime: timeStr,
                     description: "我的藏宝箱备份数据"
                 },
@@ -2647,7 +2722,7 @@ function initColorBarScroll() {
 }
 
 	</script>
-	<script src="./storage-room.js?v=10.1.6"></script>
+	<script src="./storage-room.js?v=10.1.7"></script>
 	<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
