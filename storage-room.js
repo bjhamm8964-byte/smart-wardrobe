@@ -566,6 +566,17 @@
         frame.append(image, layer);
         stage.append(frame);
         room.markers.forEach((marker, index) => layer.append(buildMarker(marker, index)));
+        for (const side of ['left', 'right']) {
+            const edge = document.createElement('div');
+            edge.className = `storage-scroll-edge storage-scroll-edge-${side}`;
+            edge.setAttribute('aria-hidden', 'true');
+            // A stationary tap still reaches a marker under the scroll strip.
+            edge.addEventListener('click', event => {
+                const marker = sceneMarkerAt(event.clientX, event.clientY);
+                if (marker) selectOrAssignMarker(marker.dataset.markerId);
+            });
+            stage.append(edge);
+        }
         image.addEventListener('load', applySceneViewport);
         if ('ResizeObserver' in window) {
             popoverResizeObserver = new ResizeObserver(applySceneViewport);
@@ -622,6 +633,8 @@
         const distance=()=>{const p=[...pointers.values()];return p.length>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;};
         const begin=()=>{const c=center();gesture={...c,panX:state.panX,panY:state.panY,zoom:state.zoom,distance:distance()};};
         stage.addEventListener('pointerdown',event=>{
+            if (event.pointerType !== 'mouse') closeScenePopover();
+            if (event.target.closest('.storage-scroll-edge')) return;
             if(event.button!==0 || event.target.closest('button, input, select, .storage-marker-wrap, .storage-zoom-controls'))return;
             if(!$('#storageSceneFrame'))return;
             if(!pointers.size)moved=false;
@@ -658,6 +671,19 @@
         // 不拦截滚轮：照片区域也允许正常滚动页面，缩放使用按钮或触屏手势。
     }
 
+    function closeScenePopover() {
+        activePopoverWrap?.classList.remove('is-popover-open');
+        activePopoverWrap = null;
+    }
+
+    function sceneMarkerAt(x, y) {
+        const top = document.elementFromPoint(x, y);
+        if (!top?.matches('.storage-scroll-edge')) return top?.closest('.storage-marker');
+        const stage = top.parentElement;
+        return document.elementsFromPoint(x, y)
+            .find(element => element.matches('.storage-marker') && stage.contains(element));
+    }
+
     function buildMarker(marker, index) {
         const wrap = document.createElement('div');
         wrap.className = `storage-marker-wrap${marker.id === state.trackingMarkerId ? ' is-tracking' : ''}`;
@@ -691,12 +717,24 @@
         bindMarkerMove(button, marker, wrap);
         wrap.append(button, buildPopover(marker));
         let closeTimer = 0;
-        const position = () => { window.clearTimeout(closeTimer); activePopoverWrap = wrap; wrap.classList.add('is-popover-open'); positionStoragePopover(wrap); };
+        const position = event => {
+            if (event.pointerType !== 'mouse' || event.buttons) return;
+            window.clearTimeout(closeTimer);
+            if (activePopoverWrap !== wrap) activePopoverWrap?.classList.remove('is-popover-open');
+            activePopoverWrap = wrap;
+            wrap.classList.add('is-popover-open');
+            positionStoragePopover(wrap);
+        };
         wrap.addEventListener('pointerenter', position);
-        wrap.addEventListener('focusin', position);
-        const closeLater = () => { closeTimer=window.setTimeout(()=>{if(!wrap.matches(':hover, :focus-within'))wrap.classList.remove('is-popover-open');},200); };
+        const closeLater = event => {
+            if (event.pointerType !== 'mouse') return;
+            window.clearTimeout(closeTimer);
+            closeTimer = window.setTimeout(() => {
+                wrap.classList.remove('is-popover-open');
+                if (activePopoverWrap === wrap) activePopoverWrap = null;
+            }, 200);
+        };
         wrap.addEventListener('pointerleave', closeLater);
-        wrap.addEventListener('focusout', closeLater);
         return wrap;
     }
 
@@ -1140,7 +1178,7 @@
             event.preventDefault();
             ghost.style.left = `${event.clientX}px`;
             ghost.style.top = `${event.clientY}px`;
-            const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.storage-marker');
+            const target = sceneMarkerAt(event.clientX, event.clientY);
             document.querySelectorAll('.storage-marker.drag-over').forEach(marker => marker.classList.toggle('drag-over', marker === target));
         });
         card.addEventListener('pointerup', event => {
@@ -1149,7 +1187,7 @@
             if (active) {
                 suppressClickUntil = Date.now() + 600;
                 event.preventDefault();
-                const marker = document.elementFromPoint(event.clientX, event.clientY)?.closest('.storage-marker');
+                const marker = sceneMarkerAt(event.clientX, event.clientY);
                 if (marker) assignItemToMarker(item.id, marker.dataset.markerId);
             }
             cleanup();

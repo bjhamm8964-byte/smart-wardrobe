@@ -276,6 +276,22 @@
     cursor: grab;
 }
 .storage-scene-stage.is-panning { cursor: grabbing; }
+.storage-scroll-edge { display: none; }
+@media (orientation: portrait) and (any-pointer: coarse) {
+    .storage-scene-stage { touch-action: pan-y; }
+    .storage-scene-frame { touch-action: none; }
+    .storage-scroll-edge {
+        display: block;
+        position: absolute;
+        z-index: 16;
+        inset-block: 0;
+        width: clamp(24px, 9%, 52px);
+        touch-action: pan-y;
+        cursor: auto;
+    }
+    .storage-scroll-edge-left { left: 0; }
+    .storage-scroll-edge-right { right: 0; }
+}
 .storage-scene-stage.is-adding-marker { cursor: crosshair; }
 #storageAddMarker[hidden] { display: none; }
 #storageAddMarker.active { background: var(--accent); color: var(--bg-body); }
@@ -394,11 +410,8 @@
     width: 1px;
     height: 1px;
 }
-.storage-marker-wrap:hover { z-index: 15; }
 .storage-marker-wrap.is-popover-open { z-index: 15; }
-.storage-marker-wrap.is-popover-open .storage-marker-popover,
-.storage-marker-wrap:hover .storage-marker-popover,
-.storage-marker-wrap:focus-within .storage-marker-popover {
+.storage-marker-wrap.is-popover-open .storage-marker-popover {
     opacity: 1;
     visibility: visible;
     translate: 0 0;
@@ -451,7 +464,7 @@
 
 .storage-zoom-controls {
     position: absolute;
-    z-index: 15;
+    z-index: 17;
     right: 10px;
     bottom: 10px;
     display: flex;
@@ -640,7 +653,6 @@
     .storage-location-drawer { left: 0; right: 0; bottom: 0; max-height: 62vh; border-radius: 17px 17px 0 0; padding-bottom: env(safe-area-inset-bottom); }
     .storage-drawer-body { max-height: calc(62vh - 49px); }
     .storage-drawer-list { grid-template-columns: 1fr; }
-    .storage-marker-popover { display: none; }
     .storage-scene-library-head { align-items: center; }
     .storage-scene-library-head span { display: none; }
     .storage-scene-thumb { flex-basis: 132px; height: 82px; }
