@@ -309,7 +309,7 @@
         $('#storageSceneStage')?.classList.toggle('is-adding-marker',state.addingMarker);
         $('#storageSceneHint').textContent = state.interaction === 'edit'
             ? (room?.image ? (state.addingMarker?'点击照片放置新标记；拖动仍可浏览':'拖动画面浏览；拖动标记调整位置；点“添加位置”落点') : '上传场景照片后即可添加位置')
-            : '拖动画面 · 滚轮缩放 · 双击放大 · 点击标记查看物品';
+            : '拖动画面 · 按钮或双指缩放 · 双击放大 · 点击标记查看物品';
         $('#storageTrayHint').textContent = state.interaction === 'edit'
             ? '拖到标记点放置；触屏长按后拖动，单击查看大图'
             : '单击物品查看大图；切换编辑后可拖放';
@@ -655,13 +655,7 @@
             if(event.target.closest('button,.storage-marker-wrap,.storage-zoom-controls')||Date.now()-lastAdded<500)return;
             event.preventDefault();zoomSceneAt(state.zoom>1?1:2.5,event.clientX,event.clientY);
         },{signal});
-        stage.addEventListener('wheel',event=>{
-            if(event.target.closest('.storage-marker-popover,.storage-zoom-controls')||event.metaKey)return;
-            const delta=event.deltaY*(event.deltaMode===1?18:event.deltaMode===2?stage.clientHeight:1);
-            const next=Math.max(1,Math.min(5,state.zoom*Math.exp(-Math.max(-100,Math.min(100,delta))*.0025)));
-            if(next===state.zoom)return;
-            event.preventDefault();zoomSceneAt(next,event.clientX,event.clientY);
-        },{signal,passive:false});
+        // 不拦截滚轮：照片区域也允许正常滚动页面，缩放使用按钮或触屏手势。
     }
 
     function buildMarker(marker, index) {
