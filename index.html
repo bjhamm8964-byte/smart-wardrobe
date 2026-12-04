@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>我的藏宝箱 V10.1.1</title>
+    <title>我的藏宝箱 V10.1.2</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="./storage-room.css?v=10.1.1">
+    <link rel="stylesheet" href="./storage-room.css?v=10.1.2">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="./icon.png">
-    
+
     <script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
 
     <style>
@@ -25,7 +25,7 @@
             align-items: center;
             justify-content: center;
             transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-            background-image: radial-gradient(circle at center, #1a1a1a 0%, #000 100%); 
+            background-image: radial-gradient(circle at center, #1a1a1a 0%, #000 100%);
         }
         #lockScreen.unlocked {
             transform: translateY(-100%) scale(0.9);
@@ -95,7 +95,7 @@
         .btn-unlock:hover { filter: brightness(1.1); }
         .btn-unlock:active { transform: scale(0.98); }
         #passMsg { color: #ff4d4d; font-size: 13px; min-height: 20px; font-weight: bold; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
-	
+
         /* =========================================
            核心变量系统
         ========================================= */
@@ -178,7 +178,7 @@
             .layout-sidebar { max-width: 40vw; }
         }
         .wood-panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 12px var(--shadow); transition: all 0.3s ease; }
-        
+
         .storage-bar-area { margin-bottom: 10px; padding: 0 5px; }
         .storage-text { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-sub); margin-bottom: 4px; }
         .storage-track { width: 100%; height: 6px; background: var(--progress-bg); border-radius: 3px; overflow: hidden; }
@@ -186,7 +186,7 @@
         .time-dashboard { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 15px; text-align: center; box-shadow: 0 2px 5px var(--shadow); }
         .time-label { font-size: 12px; color: var(--text-sub); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1px;}
         .time-value { font-size: 20px; font-weight: bold; color: var(--accent); font-family: monospace; letter-spacing: 0.5px; }
-        
+
         .file-tag { font-size: 12px; background: var(--accent); color: var(--bg-panel); padding: 2px 8px; border-radius: 4px; margin-right: 8px; vertical-align: middle; font-weight: bold; display: none; box-shadow: 0 2px 4px var(--shadow); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
         .stats-wrapper { position: relative; display: flex; align-items: center; }
@@ -230,7 +230,7 @@
         #fileNameDisplay { font-size: 12px; color: var(--accent); margin-top: 5px; font-weight: bold; display: none;}
         .btn-main { width: 100%; padding: 14px; border: none; border-radius: 8px; background: var(--btn-bg); color: var(--btn-text); font-weight: bold; cursor: pointer; font-size: 16px; box-shadow: 0 4px 0 rgba(0,0,0,0.2); transition: transform 0.1s; }
         .btn-main:active { transform: translateY(3px); box-shadow: none; }
-        
+
         .theme-switcher-area { margin-top: 10px; padding-top: 15px; border-top: 1px solid var(--border); }
         .theme-title { font-size: 12px; color: var(--text-sub); margin-bottom: 10px; font-weight: bold; }
         .theme-btn-group { display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-start; }
@@ -333,7 +333,7 @@
             .masonry-grid.view-list .card-header { flex-basis: calc(100% - 8px); }
             .masonry-grid.view-list .stock-row { margin-left: 4px; }
         }
-        
+
         .btn-del { position: absolute; top: 8px; right: 42px; width: 30px; height: 30px; background: rgba(0,0,0,0.6); color: white; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; cursor: pointer; z-index: 2; font-size: 18px; }
         .btn-copy { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; background: rgba(0,0,0,0.6); color: white; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; cursor: pointer; z-index: 2; font-size: 16px; }
         .btn-edit { position: absolute; top: 8px; right: 76px; width: 30px; height: 30px; background: rgba(0,0,0,0.6); color: white; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; cursor: pointer; z-index: 2; font-size: 14px; }
@@ -417,11 +417,11 @@
         .help-content h4 { color: var(--accent); margin: 10px 0 5px 0; font-size: 15px; border-bottom: 1px dashed var(--border); padding-bottom: 3px; }
         .help-content p { margin: 0 0 10px 0; color: var(--text-sub); }
         .help-content b { color: var(--text-main); }
-        
+
         .size-tags-container { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
         .size-tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: rgba(128,128,128,0.1); border: 1px solid var(--border); color: var(--text-sub); user-select: none; }
         .size-tag b { color: var(--accent); }
-        
+
         .edit-size-row { display: flex; justify-content: space-between; align-items: center; background: var(--bg-body); padding: 5px 10px; margin-bottom: 5px; border-radius: 4px; border: 1px solid var(--border); }
         .edit-size-row span { font-weight: bold; }
         .edit-size-row input { width: 50px; padding: 4px; font-size: 12px; text-align: center; margin: 0 10px; background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border); border-radius: 4px; }
@@ -464,13 +464,13 @@
                 <div class="stats-container wood-panel" id="statsBoard" style="padding:15px; margin-bottom:20px;"></div>
                 <div class="scroll-arrow right" onclick="scrollStats(150)">›</div>
             </div>
-            
+
             <div class="wood-panel">
                 <h3 style="margin:0 0 15px 0; font-size: 16px; color: var(--accent);">
                     📥 存入宝物
                     <span class="help-icon" onclick="openHelpModal()" title="使用说明">?</span>
                 </h3>
-                
+
                 <div class="input-group">
                     <select id="newCat">
                         <option value="服装">👔 服装</option>
@@ -483,7 +483,7 @@
                         <option value="数码">📷 数码</option>
                     </select>
                 </div>
-                
+
                 <div class="input-group color-input-group" id="colorInputGroup">
                     <div class="color-picker-area">
                         <input type="color" id="newColor" value="#5d4037" title="点击选色">
@@ -495,11 +495,11 @@
                     <div class="color-palette-body" id="colorPaletteBody">
                         <div class="color-palette-body-inner">
                             <div class="recent-colors" id="recentColorsBar"></div>
-                            <div class="color-palette-tip">点击已录入颜色可直接选色，并同步筛选右侧物品。<span id="colorPaletteStatus" class="color-palette-status"></span></div>
+                            <div class="color-palette-tip">点击已录入颜色用于录入，不影响右侧物品筛选。<span id="colorPaletteStatus" class="color-palette-status"></span></div>
                         </div>
                     </div>
                 </div>
-                
+
                 <div class="input-group">
                     <div style="display: flex; gap: 10px; align-items: center;">
                         <input type="number" id="newPrice" placeholder="单价 (元)" style="flex:1;">
@@ -527,7 +527,7 @@
                         <input type="number" id="newQty" value="1" min="1" style="width:100%;">
                     </div>
                 </div>
-                
+
                 <div class="input-group" style="margin-top:-10px; margin-bottom:10px;">
                     <div style="display:flex; align-items:center; gap:5px; cursor:pointer;" onclick="toggleLock()">
                         <input type="checkbox" id="lockPrice">
@@ -558,7 +558,7 @@
         <button class="btn-sub" onclick="importQuotesFile()" style="flex: 1; min-width: 100%; margin-top: 5px; background: rgba(197, 160, 89, 0.1); color: var(--accent); border: 1px dashed var(--accent);">🎭 注入外部台词包</button>
     </div>
 </div>
-            
+
             <div class="theme-switcher-area">
                 <div class="theme-title">🎨 界面风格</div>
                 <div class="theme-btn-group" id="themeGroup"></div>
@@ -597,7 +597,7 @@
         <div id="modalRemark"></div>
         <div class="modal-close-tip">点击任意处关闭</div>
     </div>
-    
+
     <div id="helpModal" class="modal-overlay" style="z-index: 105;">
         <div class="edit-modal-content" onclick="event.stopPropagation()">
             <div class="edit-header">
@@ -625,7 +625,7 @@
                 <button class="btn-close-edit" onclick="closeEditModal()">×</button>
             </div>
             <input type="hidden" id="editId">
-            
+
             <div class="input-group">
                 <select id="editCat">
                     <option value="服装">👔 服装</option>
@@ -638,7 +638,7 @@
                     <option value="数码">📷 数码</option>
                 </select>
             </div>
-            
+
             <div class="input-group">
                 <div class="color-picker-area">
                     <input type="color" id="editColor" style="width:50px; height:30px;">
@@ -646,9 +646,9 @@
                 </div>
                 <div class="recent-colors" id="editRecentColorsBar"></div>
             </div>
-            
+
             <div class="input-group"><input type="text" id="editName" placeholder="名称"></div>
-            
+
             <div class="input-group">
                 <label style="font-size:12px; color:var(--text-sub);">📏 尺码库存管理 (点击+号新增)</label>
                 <div id="editSizeContainer" style="background:rgba(128,128,128,0.05); padding:10px; border-radius:8px; margin-top:5px;"></div>
@@ -658,7 +658,7 @@
                     <button class="btn-mini" onclick="addSizeInEdit()" style="width:40px;">+</button>
                 </div>
             </div>
-            
+
             <div class="input-group">
                 <div style="display: flex; gap: 10px; align-items: center;">
                     <input type="number" id="editPrice" placeholder="单价 (元)" style="flex:1;">
@@ -675,9 +675,9 @@
                     </div>
                 </div>
             </div>
-            
+
             <div class="input-group"><textarea id="editRemark" class="remark-input" placeholder="备注"></textarea></div>
-            
+
             <div class="input-group">
                 <label class="file-upload-box" style="height: 60px;">
                     <input type="file" id="editImg" accept="image/*" onchange="previewFile('editImg', 'editFileName')">
@@ -685,7 +685,7 @@
                     <div id="editFileName" style="font-size:10px;"></div>
                 </label>
             </div>
-            
+
             <button class="btn-main" onclick="saveEdit()">💾 确认修改</button>
         </div>
     </div>
@@ -698,12 +698,12 @@
             </div>
             <input type="hidden" id="stockId">
             <div id="stockNameDisplay" style="margin-bottom:10px; font-weight:bold; color:var(--accent);"></div>
-            
+
             <div class="input-group">
                 <label style="font-size:12px; color:var(--text-sub);">尺码 (可选)</label>
                 <input type="text" id="addSize" placeholder="如: 42, L">
             </div>
-            
+
             <div class="input-group">
                 <label style="font-size:12px; color:var(--text-sub);">新增数量</label>
                 <input type="number" id="addQty" value="1" min="1" oninput="calcStockPreview()">
@@ -736,29 +736,112 @@
         </div>
     </div>
 
+    <style>
+        .app-message-dialog {
+            position: fixed; inset: 0; margin: auto;
+            box-sizing: border-box; width: min(420px, calc(100vw - 32px));
+            max-height: calc(100dvh - 32px); overflow-y: auto;
+            padding: 24px; border: 1px solid var(--border); border-radius: 16px;
+            background: var(--bg-panel); color: var(--text-main);
+            box-shadow: 0 18px 70px #0008;
+        }
+        .app-message-dialog[open] { animation: app-message-in .18s ease-out; }
+        .app-message-dialog::backdrop { background: #0008; }
+        .app-message-dialog h3 { margin: 0 32px 16px 0; font-size: 18px; }
+        .app-message-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+        .app-message-close {
+            position: absolute; top: 0; right: 0; width: 44px; height: 40px;
+            border: 0; border-radius: 0 15px 0 8px; cursor: pointer;
+            background: transparent; color: var(--text-sub); font-size: 22px;
+        }
+        .app-message-close:hover { background: #c42b1c; color: #fff; }
+        .app-message-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+        .app-message-actions button { width: auto; min-height: 42px; min-width: 100px; padding: 10px 16px; cursor: pointer; }
+        .app-message-actions .btn-sub { border: 1px solid var(--border); border-radius: 8px; background: var(--bg-body); color: var(--text-main); }
+        .app-message-actions [hidden] { display: none; }
+        .app-message-dialog :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+        .app-message-keys { margin: 14px 0 0; font-size: 12px; color: var(--text-sub); }
+        @keyframes app-message-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .app-message-dialog[open] { animation: none; } }
+    </style>
+    <dialog id="appMessageDialog" class="app-message-dialog" aria-labelledby="appMessageTitle" aria-describedby="appMessageBody">
+        <button type="button" class="app-message-close" id="appMessageClose" aria-label="关闭提示">×</button>
+        <h3 id="appMessageTitle">💬 提示</h3>
+        <div id="appMessageBody" class="app-message-body"></div>
+        <div class="app-message-actions">
+            <button type="button" class="btn-sub" id="appMessageCancel">取消</button>
+            <button type="button" class="btn-main" id="appMessageOK">确定</button>
+        </div>
+        <p class="app-message-keys">Enter 确认 · Esc 关闭</p>
+    </dialog>
+
     <div id="waifuTips" class="waifu-tips">主人，欢迎回来！</div>
 
     <script src="https://unpkg.com/live2d-widget@3.1.4/lib/L2Dwidget.min.js"></script>
-    
+
     <script>
         /* =========================================
            1. 全局配置与数据核心
         ========================================= */
-        const currentModelName = 'koharu'; 
+        // 提示按顺序显示；确认框必须 await，不能把 Promise 当成确认结果。
+        let appMessageQueue = Promise.resolve();
+        function showAppMessage(message, needsConfirm = false) {
+            const task = appMessageQueue.then(() => new Promise(resolve => {
+                const dialog = document.getElementById('appMessageDialog');
+                const ok = document.getElementById('appMessageOK');
+                const cancel = document.getElementById('appMessageCancel');
+                const close = document.getElementById('appMessageClose');
+                const previousFocus = document.activeElement;
+                document.getElementById('appMessageTitle').textContent = needsConfirm ? '⚠️ 请确认' : '💬 提示';
+                document.getElementById('appMessageBody').textContent = String(message);
+                cancel.hidden = !needsConfirm;
+                ok.textContent = needsConfirm ? '✓ 确认' : '✓ 知道了';
+                const controller = new AbortController();
+                const options = { signal: controller.signal };
+                let result = false;
+                const finish = value => { result = value; dialog.close(); };
+                ok.addEventListener('click', () => finish(true), options);
+                cancel.addEventListener('click', () => finish(false), options);
+                close.addEventListener('click', () => finish(false), options);
+                dialog.addEventListener('cancel', event => { event.preventDefault(); finish(false); }, options);
+                dialog.addEventListener('keydown', event => {
+                    if (event.isComposing || event.keyCode === 229) return;
+                    if (event.key === 'Enter' || event.key === 'Escape') {
+                        event.preventDefault();
+                        event.stopImmediatePropagation();
+                        if (event.repeat) return;
+                        finish(event.key === 'Enter' && event.target !== cancel && event.target !== close);
+                    }
+                }, { ...options, capture: true });
+                dialog.addEventListener('close', () => {
+                    controller.abort();
+                    if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+                    resolve(result);
+                }, options);
+                dialog.showModal();
+                ok.focus({ preventScroll: true });
+            }));
+            appMessageQueue = task.catch(() => {});
+            return task;
+        }
+        function appAlert(message) { return showAppMessage(message); }
+        function appConfirm(message) { return showAppMessage(message, true); }
+
+        const currentModelName = 'koharu';
         const STORAGE_KEY = 'inventory_v7';
         const COLOR_KEY = 'wardrobe_colors_history';
         const THEME_KEY = 'wardrobe_theme';
-        const UPDATE_KEY = 'wardrobe_last_update'; 
+        const UPDATE_KEY = 'wardrobe_last_update';
 	        const WAIFU_KEY = 'wardrobe_waifu_visible';
 	        const QUOTES_KEY = 'wardrobe_custom_quotes';
         const TOOLS_PANEL_KEY = 'wardrobe_tools_collapsed';
         const COLOR_PALETTE_COLLAPSED_KEY = 'wardrobe_color_palette_collapsed';
         const COLOR_DISTANCE_THRESHOLD = 8;
         const colorLabCache = new Map();
-        
+
         // 注意：localForage 使用 IndexedDB，无需计算容量限制，但为了代码健壮性保留变量
-        const MAX_STORAGE_MB = 99999; 
-        
+        const MAX_STORAGE_MB = 99999;
+
         let inventory = [];
         let recentColors = JSON.parse(localStorage.getItem(COLOR_KEY)) || ["#5d4037", "#a1887f", "#d4a017", "#2c3e50", "#ffffff", "#8b0000"];
         let lastUpdateTime = localStorage.getItem(UPDATE_KEY) || "暂无记录";
@@ -956,7 +1039,7 @@
     "click:export": ["数据打包完毕！一定要保管好哦。", "这是我们珍贵的回忆备份。"],
     "click:import": ["数据恢复成功！欢迎回来。", "一切都回到了熟悉的样子。"]
   },
-  
+
 "mesugaki": {
     "welcome:morning": [
       "哈啊……这么早就要起来？杂鱼主人真勤快呢～不过也只会这点小事吧？",
@@ -1006,7 +1089,7 @@
       "情人节啦。单身的杂鱼主人今天也要一个人过？真可怜呢～",
       "哈啊……情人节。别盯着本小姐看，想被踩吗？变态～"
     ],
-	
+
 	"click:sort": [
     "哈啊……排序完成了哦？杂鱼主人连东西都收拾不好，只能靠本小姐帮忙呢～真没用～",
     "整整齐齐排好了啦～看在你这么笨的份上，本小姐才勉为其难帮你的哦？下次再乱来可要惩罚你了～",
@@ -1027,7 +1110,7 @@
     "导入完成啦～一切又变回你熟悉的样子了～不过没有本小姐你根本办不到对吧？快点感谢我～",
     "恢复好了哦～看在你这么没用的份上，本小姐才帮你找回来的～下次再搞丢试试？哼～"
   ],
-		
+
     "click:newCat:袜子": [
       "袜子新类别？杂鱼主人连袜子都要特地分类？真闲～",
       "哼，加了袜子啊。都是破洞的便宜货吧？符合你的品味呢～",
@@ -1381,8 +1464,8 @@
             // 2. 异步读取数据
             try {
                 const data = await localforage.getItem(STORAGE_KEY);
-                inventory = data || []; 
-                
+                inventory = data || [];
+
                 const customQuotes = await localforage.getItem(QUOTES_KEY);
                 if (customQuotes) {
                     waifuQuotes = Object.assign({}, waifuQuotes, customQuotes);
@@ -1402,7 +1485,7 @@
             renderList();
             if (typeof initStorageRoomMode === 'function') await initStorageRoomMode();
             initPCScroll();
-            initWaifu();          
+            initWaifu();
             initWaifuInteractions();
 			initColorBarScroll();
         };
@@ -1410,9 +1493,9 @@
         /* =========================================
            3. 核心业务逻辑 (CRUD) - 异步改造
         ========================================= */
-        
+
         // 核心：保存数据库 (Async)
-        async function updateDB() { 
+        async function updateDB() {
             if (typeof window.validateStorageStock === 'function') {
                 const problem = window.validateStorageStock(inventory);
                 if (problem) {
@@ -1420,7 +1503,7 @@
                     renderList();
                     closeSizeQuickModal();
                     closeEditModal();
-                    alert(problem);
+                    appAlert(problem);
                     throw new Error(problem);
                 }
             }
@@ -1430,30 +1513,30 @@
                 renderRecentColors();
                 if (typeof onInventoryUpdatedForStorageRoom === 'function') onInventoryUpdatedForStorageRoom();
             } catch (err) {
-                alert("❌ 保存失败：" + err);
+                appAlert("❌ 保存失败：" + err);
                 console.error(err);
             }
         }
 
         // 添加物品 (Async)
-        const addItem = () => { 
+        const addItem = () => {
             // IndexedDB 空间极大，不再进行 5MB 检查
             const cat=document.getElementById('newCat').value, name=document.getElementById('newName').value.trim(), price=parseFloat(document.getElementById('newPrice').value)||0, color=canonicalizeColor(document.getElementById('newColor').value), remark=document.getElementById('newRemark').value.trim(), file=document.getElementById('newImg').files[0], initQty=parseInt(document.getElementById('newQty').value)||1;
             const initSize = document.getElementById('newSize').value.trim();
-            
-            if(!name){alert("请输入名称");return;} 
-            saveColorToHistory(color); 
-            
-            const save = async (img) => { 
+
+            if(!name){appAlert("请输入名称");return;}
+            saveColorToHistory(color);
+
+            const save = async (img) => {
                 const item = {
                     id:Date.now(),cat,name,price,color,remark,img,
                     newQty:initQty, usedQty:0,
                     sizeNew: initSize ? { [initSize]: initQty } : {},
                     sizeUsed: {}
-                }; 
-                
-                inventory.unshift(item); 
-                
+                };
+
+                inventory.unshift(item);
+
                 try {
                     await updateDB(); // 等待写入
                     resetForm();
@@ -1461,10 +1544,10 @@
                     say('click:save');
                 } catch(e) {
                     inventory.shift();
-                    alert("⛔ 保存出错: " + e.message);
-                } 
-            }; 
-            if(file){compressImage(file,save);}else{save(null);} 
+                    appAlert("⛔ 保存出错: " + e.message);
+                }
+            };
+            if(file){compressImage(file,save);}else{save(null);}
         }
 
 // 物品库与储物间共用：空格分词，名称和尺码中须包含全部关键词。
@@ -1482,7 +1565,7 @@ function renderList() {
     const listEl = document.getElementById('itemList');
     const matchesSearch = createItemSearchMatcher(document.getElementById('searchBox').value);
     const sortType = document.getElementById('sortSelect').value;
-    
+
     listEl.className = `masonry-grid ${currentView === 'list' ? 'view-list' : ''}`;
     listEl.style.height = '';
     listEl.innerHTML = '';
@@ -1498,8 +1581,8 @@ function renderList() {
 	            });
 	        }, { rootMargin: '700px 0px', threshold: 0.01 });
 	    }
-    
-    let stats = { '总价值': 0 }; 
+
+    let stats = { '总价值': 0 };
     let visibleColors = new Set();
     let filteredItems = inventory.filter(item => {
 
@@ -1507,7 +1590,7 @@ function renderList() {
 
         const matchColor = activeColorFilter ? colorsMatch(item.color, activeColorFilter) : true;
         const matchCat = activeCategoryFilter ? (item.cat === activeCategoryFilter) : true;
-        
+
         return matchText && matchColor && matchCat;
     });
 
@@ -1525,17 +1608,17 @@ function renderList() {
     filteredItems.forEach(item => {
         const val = (item.newQty + item.usedQty) * item.price;
         stats['总价值'] += val;
-        if(!stats[item.cat]) stats[item.cat] = 0; 
+        if(!stats[item.cat]) stats[item.cat] = 0;
         stats[item.cat] += val;
         visibleColors.add(item.color);
 
         const totalQty = item.newQty + item.usedQty;
-        const card = document.createElement('div'); 
+        const card = document.createElement('div');
         const isSelected = selectedIds.has(item.id);
         card.className = `polaroid-card ${isSelected ? 'is-selected' : ''}`;
-        
+
 	        const imgHtml = item.img ? `<img class="card-img" alt="" decoding="async">` : `<div class="no-img-label">${item.cat}</div>`;
-        
+
 
         let sizeTagsHtml = '<div class="size-tags-container">';
         if (item.sizeNew && Object.keys(item.sizeNew).length > 0) {
@@ -1593,38 +1676,38 @@ function renderList() {
             document.getElementById('itemList').classList.toggle('view-list', currentView === 'list');
             say('click:toggleView');
         }
-        function openEditModal(id) { 
-            const item=inventory.find(x=>x.id===id); if(!item)return; 
-            document.getElementById('editId').value=item.id; 
-            document.getElementById('editCat').value=item.cat; 
-            document.getElementById('editName').value=item.name; 
-            document.getElementById('editPrice').value=item.price; 
-            document.getElementById('editColor').value=item.color; 
-            document.getElementById('editRemark').value=item.remark||''; 
-            document.getElementById('editFileName').innerText=""; 
-            document.getElementById('editImg').value=""; 
+        function openEditModal(id) {
+            const item=inventory.find(x=>x.id===id); if(!item)return;
+            document.getElementById('editId').value=item.id;
+            document.getElementById('editCat').value=item.cat;
+            document.getElementById('editName').value=item.name;
+            document.getElementById('editPrice').value=item.price;
+            document.getElementById('editColor').value=item.color;
+            document.getElementById('editRemark').value=item.remark||'';
+            document.getElementById('editFileName').innerText="";
+            document.getElementById('editImg').value="";
             document.getElementById('editAddSizeName').value = '';
             document.getElementById('editAddSizeQty').value = '';
-            renderColorContainer('editRecentColorsBar','editColor'); 
-            renderEditSizes(item); 
-            document.getElementById('editModal').style.display='flex'; 
+            renderColorContainer('editRecentColorsBar','editColor');
+            renderEditSizes(item);
+            document.getElementById('editModal').style.display='flex';
         }
         function closeEditModal() { document.getElementById('editModal').style.display='none'; }
-        
-        async function saveEdit() { 
-            const id=parseInt(document.getElementById('editId').value), item=inventory.find(x=>x.id===id); if(!item)return; 
-            item.cat=document.getElementById('editCat').value; 
-            item.name=document.getElementById('editName').value; 
-            item.price=parseFloat(document.getElementById('editPrice').value)||0; 
+
+        async function saveEdit() {
+            const id=parseInt(document.getElementById('editId').value), item=inventory.find(x=>x.id===id); if(!item)return;
+            item.cat=document.getElementById('editCat').value;
+            item.name=document.getElementById('editName').value;
+            item.price=parseFloat(document.getElementById('editPrice').value)||0;
             item.color=canonicalizeColor(document.getElementById('editColor').value, item.id);
-            item.remark=document.getElementById('editRemark').value; 
-            saveColorToHistory(item.color); 
+            item.remark=document.getElementById('editRemark').value;
+            saveColorToHistory(item.color);
             if (item.sizeNew && Object.keys(item.sizeNew).length > 0) {
                 let totalNew = 0; for (let s in item.sizeNew) totalNew += item.sizeNew[s];
                 item.newQty = totalNew;
             }
-            const f=document.getElementById('editImg').files[0]; 
-            
+            const f=document.getElementById('editImg').files[0];
+
             if(f){
                 compressImage(f, async (d)=>{
                     item.img=d;
@@ -1638,12 +1721,12 @@ function renderList() {
                 closeEditModal();
                 recordUpdateTime();
                 say('click:edit');
-            } 
+            }
         }
-        
+
         function renderEditSizes(item) {
             const container = document.getElementById('editSizeContainer');
-            if(!container) return; 
+            if(!container) return;
             container.innerHTML = '';
             if (item.sizeNew && Object.keys(item.sizeNew).length > 0) {
                 for (let s in item.sizeNew) {
@@ -1661,7 +1744,7 @@ function renderList() {
             const name = document.getElementById('editAddSizeName').value.trim();
             const qty = parseInt(document.getElementById('editAddSizeQty').value);
             if (!item) return;
-            if (!name || isNaN(qty) || qty <= 0) { alert("尺码名称必填，数量必须大于0"); return; }
+            if (!name || isNaN(qty) || qty <= 0) { appAlert("尺码名称必填，数量必须大于0"); return; }
             if (!item.sizeNew) item.sizeNew = {};
             item.sizeNew[name] = (item.sizeNew[name] || 0) + qty;
             renderEditSizes(item);
@@ -1674,22 +1757,22 @@ function renderList() {
             const qty = parseInt(newQty);
             if (!item) return;
             if (qty > 0) item.sizeNew[sizeName] = qty;
-            else { alert("数量必须>0，如需删除请点击右侧 × 号"); renderEditSizes(item); }
+            else { appAlert("数量必须>0，如需删除请点击右侧 × 号"); renderEditSizes(item); }
         }
 
-        function removeSizeInEdit(sizeName) {
+        async function removeSizeInEdit(sizeName) {
             const id = parseInt(document.getElementById('editId').value), item = inventory.find(x => x.id === id);
             if (!item) return;
-            if(confirm(`确定删除尺码 [${sizeName}] 及其库存吗?`)) { 
-                delete item.sizeNew[sizeName]; 
-                renderEditSizes(item); 
+            if(await appConfirm(`确定删除尺码 [${sizeName}] 及其库存吗?`)) {
+                delete item.sizeNew[sizeName];
+                renderEditSizes(item);
             }
         }
 
-        function compressImage(f,cb) { 
+        function compressImage(f,cb) {
             // 如果使用无限容量，这里可以适当放宽 10MB 的限制，或者使用更高质量的 WebP
-            if(f.size>20485760){alert("⚠️ >20MB，这也太大了吧！");return;} 
-            const r=new FileReader(); 
+            if(f.size>20485760){appAlert("⚠️ >20MB，这也太大了吧！");return;}
+            const r=new FileReader();
             r.onload=(e)=>{
                 const i=new Image();
                 i.src=e.target.result;
@@ -1706,7 +1789,7 @@ function renderList() {
                     cb(d);
                 }
             };
-            r.readAsDataURL(f); 
+            r.readAsDataURL(f);
         }
 
 	        function showDetail(imgSrc, encodedRemark) {
@@ -1752,56 +1835,56 @@ function renderList() {
 	        document.addEventListener('keydown', event => {
 	            if (event.key === 'Escape') closeModal();
 	        });
-        
+
         // --- 批量、计算、备份 (新逻辑: 兼容与时间记忆) ---
         function exportDataFile() {
             const storageBackup = typeof getStorageRoomBackup === 'function' ? getStorageRoomBackup() : [];
-            if (inventory.length === 0 && storageBackup.length === 0) { alert("空空如也！"); return; }
-            
+            if (inventory.length === 0 && storageBackup.length === 0) { appAlert("空空如也！"); return; }
+
             const now = new Date();
             const timeStr = `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2,'0')}-${now.getDate().toString().padStart(2,'0')} ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
-            
+
             const exportData = {
                 meta: {
-                    version: "10.1.1",
+                    version: "10.1.2",
                     saveTime: timeStr,
                     description: "我的藏宝箱备份数据"
                 },
                 data: inventory,
                 storageRooms: storageBackup
             };
-            
-            const jsonStr = JSON.stringify(exportData); 
-            const blob = new Blob([jsonStr], { type: "application/json" }); 
-            const url = URL.createObjectURL(blob); 
-            const a = document.createElement('a'); 
-            a.href = url; 
-            a.download = `宝箱备份_${timeStr.replace(/[: ]/g, '_')}.json`; 
-            document.body.appendChild(a); 
-            a.click(); 
-            document.body.removeChild(a); 
-            URL.revokeObjectURL(url); 
-            say('click:export'); 
+
+            const jsonStr = JSON.stringify(exportData);
+            const blob = new Blob([jsonStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `宝箱备份_${timeStr.replace(/[: ]/g, '_')}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            say('click:export');
         }
 
-        function importDataFile() { 
-            const fileInput = document.getElementById('importFile'); 
-            const file = fileInput.files[0]; 
-            if (!file) { alert("请选择文件！"); return; } 
-            
-            if (!confirm("⚠️ 读取存档将覆盖当前展示的所有物品，确定吗？")) return; 
-            
-            const reader = new FileReader(); 
-            
-            reader.onload = async (e) => { 
-                try { 
+        async function importDataFile() {
+            const fileInput = document.getElementById('importFile');
+            const file = fileInput.files[0];
+            if (!file) { appAlert("请选择文件！"); return; }
+
+            if (!await appConfirm("⚠️ 读取存档将覆盖当前展示的所有物品，确定吗？")) return;
+
+            const reader = new FileReader();
+
+            reader.onload = async (e) => {
+                try {
                     const resultStr = e.target.result;
                     if (!resultStr) throw new Error("文件内容为空");
 
-                    const parsed = JSON.parse(resultStr); 
+                    const parsed = JSON.parse(resultStr);
                     let loadedData = [];
                     let loadedTime = "未知时间";
-                    
+
                     if (Array.isArray(parsed)) {
                         loadedData = parsed;
                         loadedTime = "旧版存档 (未记录)";
@@ -1811,41 +1894,41 @@ function renderList() {
                     } else {
                         throw new Error("文件格式错误");
                     }
-                    
+
                     inventory = loadedData;
                     await updateDB(); // 等待写入
                     if (Array.isArray(parsed.storageRooms) && typeof importStorageRoomBackup === 'function') {
                         await importStorageRoomBackup(parsed.storageRooms);
                     }
-                    
+
                     lastUpdateTime = loadedTime;
                     localStorage.setItem(UPDATE_KEY, loadedTime);
                     updateTimeDisplay();
-                    
+
                     const fileTag = document.getElementById('currentFileTag');
                     if(fileTag) {
                         fileTag.innerText = "📂 " + file.name;
                         fileTag.style.display = 'inline-block';
                         fileTag.title = file.name;
                     }
-                    
-                    alert(`✅ 读取成功！\n📅 存档日期: ${loadedTime}\n📦 物品数量: ${inventory.length}`); 
-                    say('click:import'); 
-                    
-                } catch (err) { 
+
+                    appAlert(`✅ 读取成功！\n📅 存档日期: ${loadedTime}\n📦 物品数量: ${inventory.length}`);
+                    say('click:import');
+
+                } catch (err) {
                     console.error("读取错误:", err);
-                    alert("❌ 读取失败：\n" + err.message); 
-                } 
-            }; 
-            
-            reader.readAsText(file, "UTF-8"); 
+                    appAlert("❌ 读取失败：\n" + err.message);
+                }
+            };
+
+            reader.readAsText(file, "UTF-8");
         }
 
 		// --- 追加合并数据包功能 ---
 function mergeDataFile() {
     const fileInput = document.getElementById('importFile');
     const file = fileInput.files[0];
-    if (!file) { alert("请先选择要合并的备份文件！"); return; }
+    if (!file) { appAlert("请先选择要合并的备份文件！"); return; }
 
     const reader = new FileReader();
 
@@ -1856,7 +1939,7 @@ function mergeDataFile() {
 
             const parsed = JSON.parse(resultStr);
             let loadedData = [];
-            
+
             // 兼容旧版纯数组或新版带有 meta 的对象
             if (Array.isArray(parsed)) {
                 loadedData = parsed;
@@ -1887,19 +1970,19 @@ function mergeDataFile() {
                 await mergeStorageRoomBackup(parsed.storageRooms);
             }
             recordUpdateTime();
-            
+
             // 重置输入框
-            fileInput.value = ""; 
+            fileInput.value = "";
 
             // 玩家反馈：清晰告知新增量与总库存
-            alert(`✅ 合并成功！\n📦 本次新增独立物品: ${addedCount} 件\n📊 当前库存总计: ${inventory.length} 件`);
-            
+            appAlert(`✅ 合并成功！\n📦 本次新增独立物品: ${addedCount} 件\n📊 当前库存总计: ${inventory.length} 件`);
+
             // 触发看板娘视觉/语音反馈
             if (typeof say === 'function') say('click:import');
 
         } catch (err) {
             console.error("合并错误:", err);
-            alert("❌ 合并失败：\n" + err.message);
+            appAlert("❌ 合并失败：\n" + err.message);
         }
     };
 
@@ -1910,7 +1993,7 @@ function mergeDataFile() {
         function importQuotesFile() {
             const fileInput = document.getElementById('importFile');
             const file = fileInput.files[0];
-            if (!file) { alert("请先在上方选择一个台词包 .json 文件！"); return; }
+            if (!file) { appAlert("请先在上方选择一个台词包 .json 文件！"); return; }
 
             const reader = new FileReader();
 
@@ -1933,24 +2016,24 @@ function mergeDataFile() {
                     // ==========================================
                     // 游玩体感 (Juiciness) 反馈循环：
                     // 1. 弹出系统提示
-                    alert("🎭 台词包注入成功！看板娘已获得新的性格与记忆！");
-                    
+                    appAlert("🎭 台词包注入成功！看板娘已获得新的性格与记忆！");
+
                     // 2. 视觉与角色反馈：立刻让看板娘开口说话
                     if (typeof showWaifuText === 'function') {
                         showWaifuText("哇！我的脑海里多出了好多有趣的记忆！");
                         // 2.5秒后尝试用新的台词库打招呼
                         setTimeout(() => {
-                            say('welcome'); 
+                            say('welcome');
                         }, 2500);
                     }
                     // ==========================================
 
                     // 清理现场
-                    fileInput.value = ""; 
+                    fileInput.value = "";
 
                 } catch (err) {
                     console.error("读取台词错误:", err);
-                    alert("❌ 台词导入失败：\n" + err.message);
+                    appAlert("❌ 台词导入失败：\n" + err.message);
                 }
             };
 
@@ -2018,7 +2101,7 @@ function mergeDataFile() {
             });
             return best && best.distance <= COLOR_DISTANCE_THRESHOLD ? best.color : normalized;
         }
-        function selectPaletteColor(color, targetId='newColor', syncFilter=true) {
+        function selectPaletteColor(color, targetId='newColor', syncFilter=false) {
             const canonical = canonicalizeColor(color);
             const target = document.getElementById(targetId);
             if (target) target.value = canonical;
@@ -2029,7 +2112,7 @@ function mergeDataFile() {
             if (syncFilter) renderList();
             say('click:newColor');
         }
-        function renderRecentColors() { renderColorContainer('recentColorsBar','newColor',true); }
+        function renderRecentColors() { renderColorContainer('recentColorsBar','newColor',false); }
         function renderColorContainer(cid,tid,syncFilter=false) {
             const c=document.getElementById(cid); if(!c)return; c.innerHTML='';
             let palette=getInventoryColorPalette();
@@ -2046,7 +2129,7 @@ function mergeDataFile() {
         function initSmartColorPicker() {
             const input=document.getElementById('newColor'); if(!input || input.dataset.smartReady)return;
             input.dataset.smartReady='1';
-            input.addEventListener('change',()=>selectPaletteColor(input.value,'newColor',true));
+            input.addEventListener('change',()=>selectPaletteColor(input.value,'newColor',false));
         }
         function applyColorPaletteState(collapsed, persist=true) {
             const group=document.getElementById('colorInputGroup'), button=document.getElementById('colorPaletteToggle');
@@ -2066,18 +2149,18 @@ function mergeDataFile() {
         function updateBatchUI() { const b=document.getElementById('btnBatchMode'), p=document.getElementById('batchPanel'); if(isBatchMode){b.classList.add('active');b.innerText='退出批量管理';p.style.display='flex';document.getElementById('selectCount').innerText=0;}else{b.classList.remove('active');b.innerText='✨ 批量管理';p.style.display='none';} }
         function toggleSelect(id) { if(selectedIds.has(id))selectedIds.delete(id); else selectedIds.add(id); document.getElementById('selectCount').innerText=selectedIds.size; renderList(); }
         function selectAll() { const v=inventory.filter(item => { const search = document.getElementById('searchBox').value.toLowerCase(); const matchText = item.name.toLowerCase().includes(search) || item.cat.includes(search); const matchColor = activeColorFilter ? colorsMatch(item.color, activeColorFilter) : true; const matchCat = activeCategoryFilter ? (item.cat === activeCategoryFilter) : true; return matchText && matchColor && matchCat; }); if(selectedIds.size===v.length)selectedIds.clear(); else v.forEach(i=>selectedIds.add(i.id)); document.getElementById('selectCount').innerText=selectedIds.size; renderList(); }
-        
-        async function deleteSelected() { 
-            if(selectedIds.size===0)return; 
-            if(confirm(`确定删除 ${selectedIds.size} 件？`)){ 
-                inventory=inventory.filter(i=>!selectedIds.has(i.id)); 
-                isBatchMode=false; selectedIds.clear(); updateBatchUI(); 
-                await updateDB(); 
-                recordUpdateTime(); 
-                say('click:delete'); 
-            } 
+
+        async function deleteSelected() {
+            if(selectedIds.size===0)return;
+            if(await appConfirm(`确定删除 ${selectedIds.size} 件？`)){
+                inventory=inventory.filter(i=>!selectedIds.has(i.id));
+                isBatchMode=false; selectedIds.clear(); updateBatchUI();
+                await updateDB();
+                recordUpdateTime();
+                say('click:delete');
+            }
         }
-        
+
         function renderStats(s) { const b=document.getElementById('statsBoard'); b.innerHTML=''; const t=document.createElement('div'); t.className='stat-card total'; t.onclick=()=>{toggleCategory(null)}; t.innerHTML=`<div class="stat-title">总价值 (重置)</div><div class="stat-val">¥${s['总价值'].toLocaleString()}</div>`; b.appendChild(t); for(let k in s){if(k!=='总价值'&&s[k]>0){const c=document.createElement('div'); c.className=`stat-card ${activeCategoryFilter===k?'active':''}`; c.onclick=()=>{toggleCategory(k)}; c.innerHTML=`<div class="stat-title">${k}</div><div class="stat-val">¥${s[k].toLocaleString()}</div>`; b.appendChild(c);}} }
         function toggleCategory(c) { activeCategoryFilter=activeCategoryFilter===c?null:c; renderList(); }
         function renderFilterBar(cols) {
@@ -2085,50 +2168,50 @@ function mergeDataFile() {
             const all=document.createElement('button'); all.type='button'; all.className='btn-normal'; all.style.cssText='flex:0 0 auto;padding:5px 9px;font-size:11px;'; all.textContent='全部'; all.onclick=()=>{activeColorFilter=null;renderList();}; b.appendChild(all);
             getInventoryColorPalette().forEach(entry=>{const c=entry.color,d=document.createElement('button');d.type='button';d.className=`filter-dot ${activeColorFilter&&colorsMatch(activeColorFilter,c)?'active':''}`;d.style.backgroundColor=c;d.title=`${c} · ${entry.count}件`;d.onclick=()=>{activeColorFilter=activeColorFilter&&colorsMatch(activeColorFilter,c)?null:c;document.getElementById('newColor').value=c;renderRecentColors();renderList();};b.appendChild(d);});
         }
-        
-        async function delItem(id) { if(confirm("确定删除？")){inventory=inventory.filter(x=>x.id!==id);await updateDB();recordUpdateTime();say('click:delete');} }
-        
-        function recordUpdateTime() { 
-            const n=new Date(), s=`${n.getFullYear()}-${(n.getMonth()+1).toString().padStart(2,'0')}-${n.getDate().toString().padStart(2,'0')} ${n.getHours().toString().padStart(2,'0')}:${n.getMinutes().toString().padStart(2,'0')}`; 
-            lastUpdateTime=s; 
-            localStorage.setItem(UPDATE_KEY,s); 
-            updateTimeDisplay(); 
+
+        async function delItem(id) { if(await appConfirm("确定删除？")){inventory=inventory.filter(x=>x.id!==id);await updateDB();recordUpdateTime();say('click:delete');} }
+
+        function recordUpdateTime() {
+            const n=new Date(), s=`${n.getFullYear()}-${(n.getMonth()+1).toString().padStart(2,'0')}-${n.getDate().toString().padStart(2,'0')} ${n.getHours().toString().padStart(2,'0')}:${n.getMinutes().toString().padStart(2,'0')}`;
+            lastUpdateTime=s;
+            localStorage.setItem(UPDATE_KEY,s);
+            updateTimeDisplay();
             document.getElementById('currentFileTag').style.display = 'none';
         }
-        
+
         function updateTimeDisplay() { document.getElementById('lastUpdateTime').innerText=lastUpdateTime; }
 
         // --- 核心库存增减 (Stock Logic) ---
-        function openStockModal(id, type) { 
-            const item=inventory.find(x=>x.id===id); if(!item)return; 
-            if(type==='used'){mod(id,'used',1);return;} 
-            document.getElementById('stockId').value=id; 
-            document.getElementById('stockNameDisplay').innerText=`补货: ${item.name}`; 
-            document.getElementById('currentStockDisplay').innerText=item.newQty; 
-            document.getElementById('currentPriceDisplay').innerText=item.price; 
-            document.getElementById('addQty').value=1; 
-            document.getElementById('addTotalCost').value=item.price; 
-            document.getElementById('addSize').value=""; 
-            calcStockPreview(); 
-            document.getElementById('stockModal').style.display='flex'; 
+        function openStockModal(id, type) {
+            const item=inventory.find(x=>x.id===id); if(!item)return;
+            if(type==='used'){mod(id,'used',1);return;}
+            document.getElementById('stockId').value=id;
+            document.getElementById('stockNameDisplay').innerText=`补货: ${item.name}`;
+            document.getElementById('currentStockDisplay').innerText=item.newQty;
+            document.getElementById('currentPriceDisplay').innerText=item.price;
+            document.getElementById('addQty').value=1;
+            document.getElementById('addTotalCost').value=item.price;
+            document.getElementById('addSize').value="";
+            calcStockPreview();
+            document.getElementById('stockModal').style.display='flex';
         }
         function closeStockModal() { document.getElementById('stockModal').style.display='none'; }
-        function calcStockPreview() { 
-            const id=parseInt(document.getElementById('stockId').value), item=inventory.find(x=>x.id===id), addQty=parseFloat(document.getElementById('addQty').value), addTotal=parseFloat(document.getElementById('addTotalCost').value); 
-            if(isNaN(addQty)||isNaN(addTotal)||addQty<=0)return; 
-            document.getElementById('batchUnitPrice').innerText=(addTotal/addQty).toFixed(2); 
-            const tQty=item.newQty+item.usedQty, tVal=tQty*item.price, nVal=tVal+addTotal, nQty=tQty+addQty; 
-            document.getElementById('newAvgPrice').innerText=(nVal/nQty).toFixed(2); 
+        function calcStockPreview() {
+            const id=parseInt(document.getElementById('stockId').value), item=inventory.find(x=>x.id===id), addQty=parseFloat(document.getElementById('addQty').value), addTotal=parseFloat(document.getElementById('addTotalCost').value);
+            if(isNaN(addQty)||isNaN(addTotal)||addQty<=0)return;
+            document.getElementById('batchUnitPrice').innerText=(addTotal/addQty).toFixed(2);
+            const tQty=item.newQty+item.usedQty, tVal=tQty*item.price, nVal=tVal+addTotal, nQty=tQty+addQty;
+            document.getElementById('newAvgPrice').innerText=(nVal/nQty).toFixed(2);
         }
-        async function confirmStockAdd() { 
-            const id=parseInt(document.getElementById('stockId').value), item=inventory.find(x=>x.id===id), addQty=parseInt(document.getElementById('addQty').value), addTotal=parseFloat(document.getElementById('addTotalCost').value), addSize=document.getElementById('addSize').value.trim(); 
-            if(!item||isNaN(addQty)||isNaN(addTotal)||addQty<=0)return; 
-            const tQty=item.newQty+item.usedQty, tVal=tQty*item.price, nVal=tVal+addTotal, nQty=tQty+addQty; 
-            const batchUnit=addTotal/addQty; 
-            if(batchUnit<item.price)say('cheap'); else if(batchUnit>item.price)say('expensive'); else say('click:save'); 
+        async function confirmStockAdd() {
+            const id=parseInt(document.getElementById('stockId').value), item=inventory.find(x=>x.id===id), addQty=parseInt(document.getElementById('addQty').value), addTotal=parseFloat(document.getElementById('addTotalCost').value), addSize=document.getElementById('addSize').value.trim();
+            if(!item||isNaN(addQty)||isNaN(addTotal)||addQty<=0)return;
+            const tQty=item.newQty+item.usedQty, tVal=tQty*item.price, nVal=tVal+addTotal, nQty=tQty+addQty;
+            const batchUnit=addTotal/addQty;
+            if(batchUnit<item.price)say('cheap'); else if(batchUnit>item.price)say('expensive'); else say('click:save');
             if(addSize) { if(!item.sizeNew) item.sizeNew = {}; item.sizeNew[addSize] = (item.sizeNew[addSize] || 0) + addQty; }
-            item.price=(nVal/nQty).toFixed(2); item.newQty+=addQty; 
-            await updateDB(); recordUpdateTime(); closeStockModal(); 
+            item.price=(nVal/nQty).toFixed(2); item.newQty+=addQty;
+            await updateDB(); recordUpdateTime(); closeStockModal();
         }
         function openSizeQuickModal(id) {
             const item = inventory.find(x => x.id === id);
@@ -2219,14 +2302,14 @@ function mergeDataFile() {
         /* =========================================
            4. 看板娘逻辑核心 (保留基本功能)
         ========================================= */
-        function initWaifuInteractions() { 
-            document.addEventListener('mousemove', (e)=>{ 
-                const c=document.getElementById('live2dcanvas'); 
-                if(!c||c.style.display==='none')return; 
-                const r=c.getBoundingClientRect(), d=Math.sqrt(Math.pow(e.clientX-(r.left+r.width/2),2)+Math.pow(e.clientY-(r.top+r.height/2),2)); 
-                if(d<300&&!document.getElementById('waifuTips').classList.contains('active')&&Math.random()<0.005) say('hover'); 
-            }); 
-            document.getElementById('newCat').addEventListener('change', function(){say(`click:newCat:${this.value}`)}); 
+        function initWaifuInteractions() {
+            document.addEventListener('mousemove', (e)=>{
+                const c=document.getElementById('live2dcanvas');
+                if(!c||c.style.display==='none')return;
+                const r=c.getBoundingClientRect(), d=Math.sqrt(Math.pow(e.clientX-(r.left+r.width/2),2)+Math.pow(e.clientY-(r.top+r.height/2),2));
+                if(d<300&&!document.getElementById('waifuTips').classList.contains('active')&&Math.random()<0.005) say('hover');
+            });
+            document.getElementById('newCat').addEventListener('change', function(){say(`click:newCat:${this.value}`)});
         }
 
         function checkHoliday() {
@@ -2238,26 +2321,26 @@ function mergeDataFile() {
             return null;
         }
 
-        function getWelcomeContext() { 
+        function getWelcomeContext() {
             const holiday = checkHoliday();
             if (holiday) return holiday;
-            const h=new Date().getHours(); 
-            if(h>=5&&h<11)return 'welcome:morning'; 
-            if(h>=11&&h<14)return 'welcome:noon'; 
-            if(h>=14&&h<18)return 'welcome:afternoon'; 
-            if(h>=18&&h<23)return 'welcome:night'; 
-            return 'welcome:midnight'; 
+            const h=new Date().getHours();
+            if(h>=5&&h<11)return 'welcome:morning';
+            if(h>=11&&h<14)return 'welcome:noon';
+            if(h>=14&&h<18)return 'welcome:afternoon';
+            if(h>=18&&h<23)return 'welcome:night';
+            return 'welcome:midnight';
         }
 
-        function say(key) { 
+        function say(key) {
             // 简单的兜底逻辑，防止因为台词库空了报错
             if (!waifuQuotes[currentPersona]) return;
-            
-            const p = waifuQuotes[currentPersona]; 
-            let l = null; 
-            if(key === 'welcome'){ 
-                const c = getWelcomeContext(); 
-                l = p[c] || p['welcome']; 
+
+            const p = waifuQuotes[currentPersona];
+            let l = null;
+            if(key === 'welcome'){
+                const c = getWelcomeContext();
+                l = p[c] || p['welcome'];
             } else {
                 l = p[key];
                 if(!l && key.includes(':')) l = p[key.split(':').slice(0,2).join(':')];
@@ -2268,52 +2351,52 @@ function mergeDataFile() {
 	                if(!l && key.includes(':')) l = waifuQuotes.normal[key.split(':').slice(0,2).join(':')];
 	            }
             if(!l || l.length === 0) return;
-            showWaifuText(l[Math.floor(Math.random()*l.length)]); 
+            showWaifuText(l[Math.floor(Math.random()*l.length)]);
         }
 
-        function initWaifu() { 
-            if(window.innerWidth>768){ 
-                const v=localStorage.getItem(WAIFU_KEY)!=='false'; 
-                if(v) loadWaifu(); 
-            } 
+        function initWaifu() {
+            if(window.innerWidth>768){
+                const v=localStorage.getItem(WAIFU_KEY)!=='false';
+                if(v) loadWaifu();
+            }
         }
-        function loadWaifu() { 
-            if(typeof L2Dwidget!=='undefined'){ 
-                L2Dwidget.init({ 
-                    "model": { "jsonPath": `https://unpkg.com/live2d-widget-model-${currentModelName}@1.0.5/assets/${currentModelName}.model.json` }, 
-                    "display": { "position": "right", "width": 200, "height": 400, "hOffset": 0, "vOffset": -20 }, 
-                    "mobile": { "show": false }, 
-                    "react": { "opacityDefault": 1 } 
-                }); 
+        function loadWaifu() {
+            if(typeof L2Dwidget!=='undefined'){
+                L2Dwidget.init({
+                    "model": { "jsonPath": `https://unpkg.com/live2d-widget-model-${currentModelName}@1.0.5/assets/${currentModelName}.model.json` },
+                    "display": { "position": "right", "width": 200, "height": 400, "hOffset": 0, "vOffset": -20 },
+                    "mobile": { "show": false },
+                    "react": { "opacityDefault": 1 }
+                });
 	                setTimeout(() => initWaifuDrag(0), 250);
                 setTimeout(()=>say('welcome'),2000);
-            } 
+            }
         }
-        function toggleWaifu() { 
-            const c=document.getElementById('live2dcanvas'); 
-            if(c){ 
-                const h=c.style.display==='none'; 
-                c.style.display=h?'block':'none'; 
-                localStorage.setItem(WAIFU_KEY,h); 
+        function toggleWaifu() {
+            const c=document.getElementById('live2dcanvas');
+            if(c){
+                const h=c.style.display==='none';
+                c.style.display=h?'block':'none';
+                localStorage.setItem(WAIFU_KEY,h);
 	                if(h) {
 	                    initWaifuDrag(0);
 	                    showWaifuText("我又出来啦！");
 	                }
-            } else if(typeof L2Dwidget!=='undefined'){ 
-                loadWaifu(); 
-                localStorage.setItem(WAIFU_KEY,'true'); 
-            } 
+            } else if(typeof L2Dwidget!=='undefined'){
+                loadWaifu();
+                localStorage.setItem(WAIFU_KEY,'true');
+            }
         }
-        let tipsTimer; 
-        function showWaifuText(t) { 
-            if(window.innerWidth<=768)return; 
-            const tips=document.getElementById('waifuTips'), c=document.getElementById('live2dcanvas'); 
-            if(!c||c.style.display==='none')return; 
-            tips.innerHTML=t; 
-            tips.classList.add('active'); 
-            updateTipsPosition(c); 
-            clearTimeout(tipsTimer); 
-            tipsTimer=setTimeout(()=>{tips.classList.remove('active')},6000); 
+        let tipsTimer;
+        function showWaifuText(t) {
+            if(window.innerWidth<=768)return;
+            const tips=document.getElementById('waifuTips'), c=document.getElementById('live2dcanvas');
+            if(!c||c.style.display==='none')return;
+            tips.innerHTML=t;
+            tips.classList.add('active');
+            updateTipsPosition(c);
+            clearTimeout(tipsTimer);
+            tipsTimer=setTimeout(()=>{tips.classList.remove('active')},6000);
         }
         function updateTipsPosition(c) {
             const tips=document.getElementById('waifuTips');
@@ -2390,19 +2473,19 @@ function initWaifuDrag(attempt = 0) {
 	    window.addEventListener('resize', () => updateTipsPosition(c), { passive: true });
 }
         function initTheme() { const t=localStorage.getItem(THEME_KEY)||'passion'; setTheme(t); }
-        function setTheme(id) { 
-            document.documentElement.setAttribute('data-theme',id); 
-            localStorage.setItem(THEME_KEY,id); 
-            renderThemeButtons(id); 
-            const m={'passion':'passion','night':'night','jirai':'mesugaki','men':'men','gacha':'gacha','ladies':'ladies','wood':'normal'}; 
-            const tp=m[id]||'normal'; 
-            currentPersona=waifuQuotes[tp]?tp:'normal'; 
-            showWaifuText(`切换到${themes.find(x=>x.id===id).name}风格...`); 
+        function setTheme(id) {
+            document.documentElement.setAttribute('data-theme',id);
+            localStorage.setItem(THEME_KEY,id);
+            renderThemeButtons(id);
+            const m={'passion':'passion','night':'night','jirai':'mesugaki','men':'men','gacha':'gacha','ladies':'ladies','wood':'normal'};
+            const tp=m[id]||'normal';
+            currentPersona=waifuQuotes[tp]?tp:'normal';
+            showWaifuText(`切换到${themes.find(x=>x.id===id).name}风格...`);
         }
         function renderThemeButtons(id) { const c=document.getElementById('themeGroup'); c.innerHTML=''; themes.forEach(t=>{ const b=document.createElement('div'); b.className=`theme-btn ${id===t.id?'active':''}`; b.innerText=t.icon; b.title=t.name; b.onclick=()=>setTheme(t.id); c.appendChild(b); }); }
-    	
+
         // --- 密码锁定逻辑 ---
-        const MY_PASSWORD = "123mzynt"; 
+        const MY_PASSWORD = "123mzynt";
 
         document.getElementById('passInput').addEventListener('keypress', function (e) {
             if (e.key === 'Enter') {
@@ -2433,8 +2516,8 @@ function initWaifuDrag(attempt = 0) {
 
             } else {
                 msg.innerText = "❌ 密码错误，禁止访问！";
-                input.value = ""; 
-                input.focus();    
+                input.value = "";
+                input.focus();
                 input.style.borderColor = "#d32f2f";
                 setTimeout(() => input.style.borderColor = "var(--border)", 500);
             }
@@ -2495,7 +2578,7 @@ function initColorBarScroll() {
 }
 
 	</script>
-	<script src="./storage-room.js?v=10.1.1"></script>
+	<script src="./storage-room.js?v=10.1.2"></script>
 	<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
