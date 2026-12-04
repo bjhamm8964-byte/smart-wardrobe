@@ -724,11 +724,13 @@
         if (!popover || !button || !stage || !frame || !wrap.isConnected) return;
         const rect = stage.getBoundingClientRect();
         const viewport = window.visualViewport;
+        const safeStyle = getComputedStyle(document.documentElement);
+        const safeInset = side => parseFloat(safeStyle.getPropertyValue(`--safe-${side}`)) || 0;
         const bounds = {
-            left:Math.max(rect.left,viewport?.offsetLeft || 0)+10,
-            top:Math.max(rect.top,viewport?.offsetTop || 0)+10,
-            right:Math.min(rect.right,(viewport?.offsetLeft || 0)+(viewport?.width || window.innerWidth))-10,
-            bottom:Math.min(rect.bottom,(viewport?.offsetTop || 0)+(viewport?.height || window.innerHeight))-10
+            left:Math.max(rect.left,(viewport?.offsetLeft || 0)+safeInset('left'))+10,
+            top:Math.max(rect.top,(viewport?.offsetTop || 0)+safeInset('top'))+10,
+            right:Math.min(rect.right,(viewport?.offsetLeft || 0)+(viewport?.width || window.innerWidth)-safeInset('right'))-10,
+            bottom:Math.min(rect.bottom,(viewport?.offsetTop || 0)+(viewport?.height || window.innerHeight)-safeInset('bottom'))-10
         };
         if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) return;
         const scale = frame.getBoundingClientRect().width / frame.offsetWidth || 1;

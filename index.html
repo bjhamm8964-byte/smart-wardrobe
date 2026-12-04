@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>我的藏宝箱 V10.1.4</title>
+    <title>我的藏宝箱 V10.1.5</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="./storage-room.css?v=10.1.4">
+    <link rel="stylesheet" href="./storage-room.css?v=10.1.5">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="./icon.png">
@@ -763,6 +763,75 @@
         .app-message-keys { margin: 14px 0 0; font-size: 12px; color: var(--text-sub); }
         @keyframes app-message-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .app-message-dialog[open] { animation: none; } }
+
+        /* iPhone / iPad 的安全区由系统提供，旋转、Safari 和主屏幕模式均动态适配。
+           正文的 padding 不会保护 fixed / sticky 元素，须分别设置偏移。 */
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+        }
+        body {
+            --page-pad: 10px;
+            padding: calc(var(--page-pad) + var(--safe-top)) calc(var(--page-pad) + var(--safe-right)) calc(var(--page-pad) + var(--safe-bottom)) calc(var(--page-pad) + var(--safe-left));
+        }
+        html { scroll-padding-top: calc(var(--safe-top) + 120px); }
+        body::before {
+            content: ''; position: fixed; inset: 0 0 auto; height: var(--safe-top);
+            background: var(--bg-body); z-index: 80; pointer-events: none;
+        }
+        .workspace-mode-bar { top: var(--safe-top); }
+        .layout-content > .filter-sticky, .storage-toolbar { top: calc(56px + var(--safe-top)); }
+        .layout-toggle { bottom: calc(12px + var(--safe-bottom)); }
+        #lockScreen {
+            height: 100dvh;
+            padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+        }
+        .lock-box { max-height: 100%; overflow-y: auto; }
+        .modal-overlay {
+            height: 100dvh;
+            padding: calc(20px + var(--safe-top)) calc(20px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(20px + var(--safe-left));
+        }
+        .edit-modal-content, .stock-modal-content { max-height: 100%; overflow-y: auto; }
+        #modalImg { min-height: 0; flex-shrink: 1; max-height: min(70dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 120px)); }
+        dialog.app-message-dialog, dialog.storage-name-dialog {
+            position: fixed;
+            inset: calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+            margin: auto;
+            max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 28px);
+            max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 28px);
+            overflow-y: auto;
+        }
+        .storage-toast { max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 32px); }
+        @media (min-width: 768px) {
+            body { --page-pad: 16px; }
+            .layout-sidebar {
+                left: calc(var(--page-pad) + var(--safe-left));
+                top: calc(var(--page-pad) + var(--safe-top));
+                bottom: calc(var(--page-pad) + var(--safe-bottom));
+                padding-bottom: 0;
+            }
+            .layout-toggle {
+                left: calc(var(--page-pad) + var(--safe-left) + var(--sidebar-size) + var(--toggle-gap));
+                top: calc(var(--safe-top) + (100dvh - var(--safe-top) - var(--safe-bottom)) / 2 - 32px);
+                bottom: auto;
+            }
+            .main-wrapper.tools-collapsed .layout-toggle { left: calc(var(--page-pad) + var(--safe-left) + var(--toggle-gap)); }
+        }
+        @media (max-width: 1100px) {
+            .storage-location-drawer {
+                left: calc(10px + var(--safe-left)); right: calc(10px + var(--safe-right));
+                bottom: calc(10px + var(--safe-bottom));
+                max-height: min(54dvh, 520px, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 20px));
+                padding-bottom: 0;
+            }
+            .storage-drawer-body { max-height: calc(min(54dvh, 520px, 100dvh - var(--safe-top) - var(--safe-bottom) - 20px) - 49px); }
+        }
+        @media (max-width: 720px) {
+            .storage-location-drawer { max-height: min(62dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 20px)); }
+            .storage-drawer-body { max-height: calc(min(62dvh, 100dvh - var(--safe-top) - var(--safe-bottom) - 20px) - 49px); }
+        }
     </style>
     <dialog id="appMessageDialog" class="app-message-dialog" aria-labelledby="appMessageTitle" aria-describedby="appMessageBody">
         <button type="button" class="app-message-close" id="appMessageClose" aria-label="关闭提示">×</button>
@@ -1846,7 +1915,7 @@ function renderList() {
 
             const exportData = {
                 meta: {
-                    version: "10.1.4",
+                    version: "10.1.5",
                     saveTime: timeStr,
                     description: "我的藏宝箱备份数据"
                 },
@@ -2578,7 +2647,7 @@ function initColorBarScroll() {
 }
 
 	</script>
-	<script src="./storage-room.js?v=10.1.4"></script>
+	<script src="./storage-room.js?v=10.1.5"></script>
 	<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
