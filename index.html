@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>我的藏宝箱 V10.1.0</title>
+    <title>我的藏宝箱 V10.1.1</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="./storage-room.css?v=10.1.0">
+    <link rel="stylesheet" href="./storage-room.css?v=10.1.1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="./icon.png">
@@ -1467,10 +1467,20 @@
             if(file){compressImage(file,save);}else{save(null);} 
         }
 
+// 物品库与储物间共用：空格分词，名称和尺码中须包含全部关键词。
+function createItemSearchMatcher(query) {
+    const searchRaw = String(query || '').toLowerCase().trim();
+    const keywords = searchRaw ? searchRaw.split(/\s+/) : [];
+    return item => {
+        const sizeStr = item.sizeNew ? Object.keys(item.sizeNew).join(' ') : '';
+        const itemFullText = `${item.name || ''} ${sizeStr}`.toLowerCase();
+        return keywords.every(keyword => itemFullText.includes(keyword));
+    };
+}
+
 function renderList() {
     const listEl = document.getElementById('itemList');
-    const searchRaw = document.getElementById('searchBox').value.toLowerCase().trim();
-    const keywords = searchRaw ? searchRaw.split(/\s+/) : []; 
+    const matchesSearch = createItemSearchMatcher(document.getElementById('searchBox').value);
     const sortType = document.getElementById('sortSelect').value;
     
     listEl.className = `masonry-grid ${currentView === 'list' ? 'view-list' : ''}`;
@@ -1493,11 +1503,7 @@ function renderList() {
     let visibleColors = new Set();
     let filteredItems = inventory.filter(item => {
 
-        const sizeStr = item.sizeNew ? Object.keys(item.sizeNew).join(" ") : "";
-
-        const itemFullText = (item.name + " " + sizeStr).toLowerCase();
-        
-        const matchText = keywords.length === 0 ? true : keywords.every(k => itemFullText.includes(k));
+        const matchText = matchesSearch(item);
 
         const matchColor = activeColorFilter ? colorsMatch(item.color, activeColorFilter) : true;
         const matchCat = activeCategoryFilter ? (item.cat === activeCategoryFilter) : true;
@@ -1757,7 +1763,7 @@ function renderList() {
             
             const exportData = {
                 meta: {
-                    version: "10.1.0",
+                    version: "10.1.1",
                     saveTime: timeStr,
                     description: "我的藏宝箱备份数据"
                 },
@@ -2489,7 +2495,7 @@ function initColorBarScroll() {
 }
 
 	</script>
-	<script src="./storage-room.js?v=10.1.0"></script>
+	<script src="./storage-room.js?v=10.1.1"></script>
 	<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

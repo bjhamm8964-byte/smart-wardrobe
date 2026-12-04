@@ -950,9 +950,7 @@
         const allUnplaced = getInventory().filter(item => remainingStock(item).some(row => row.qty > 0));
         const showPlaced = state.trayScope === 'placed';
         const candidates = (showPlaced ? getInventory().filter(item => placed.has(idString(item.id))) : allUnplaced).filter(item => state.stockFilter === 'all' || (showPlaced ? findItemLocations(item.id).flatMap(({marker})=>marker.itemStock?.[idString(item.id)] || []) : remainingStock(item)).some(row=>row.type===state.stockFilter && row.qty>0));
-        const visible = state.trayQuery
-            ? candidates.filter(item => `${item.name || ''} ${item.cat || ''} ${item.remark || ''}`.toLowerCase().includes(state.trayQuery))
-            : candidates;
+        const visible = candidates.filter(createItemSearchMatcher(state.trayQuery));
         const total = getInventory().reduce((sum,item) => sum + stockTotal(stockBins(item)), 0);
         const pending = getInventory().reduce((sum,item) => sum + stockTotal(remainingStock(item)), 0);
         $('#storageTrayHint').title = `已定位 ${total-pending} / ${total} 件`;
