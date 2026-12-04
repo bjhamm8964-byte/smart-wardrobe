@@ -639,11 +639,22 @@
 @media (max-width: 720px) {
     .workspace-mode-bar { width: 100%; }
     .workspace-mode-btn { flex: 1; padding: 0 8px; }
-    .storage-room-select { order: 1; flex: 1 1 170px; max-width: none; }
-    .storage-toolbar > .storage-icon-btn { order: 1; }
-    .storage-mode-segment { order: 2; flex: 1 1 100%; margin-left: 0; }
-    .storage-mode-segment .storage-btn { flex: 1; }
-    .storage-toolbar > .storage-btn { order: 3; flex: 1; }
+    /* The multi-row phone toolbar scrolls with its scene library, not over it. */
+    .storage-toolbar {
+        position: static;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
+        gap: 6px;
+        box-shadow: none;
+        backdrop-filter: none;
+    }
+    .storage-toolbar > * { order: 0; }
+    .storage-toolbar > .storage-room-select { width: 100%; min-width: 0; max-width: none; min-height: 44px; }
+    .storage-toolbar > .storage-mode-segment { grid-column: 1 / 3; min-width: 0; margin: 0; }
+    .storage-toolbar .storage-mode-segment .storage-btn { flex: 1; min-width: 0; padding: 0 4px; font-size: 13px; }
+    #storageChangeScene { grid-column: 3 / -1; min-width: 0; padding: 0 4px; font-size: 13px; }
+    #storageAddMarker { grid-column: 1 / -1; }
+    .storage-scene-library-head .storage-collapse-btn { min-height: 44px; }
     .storage-canvas-head { align-items: flex-start; }
     .storage-hint { max-width: 55%; }
     .storage-scene-stage { height: 52vh; min-height: 330px; }

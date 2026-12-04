@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>我的藏宝箱 V10.1.7</title>
+    <title>我的藏宝箱 V10.1.8</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="./storage-room.css?v=10.1.7">
+    <link rel="stylesheet" href="./storage-room.css?v=10.1.8">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="./icon.png">
@@ -784,7 +784,9 @@
             background: var(--bg-body); z-index: 80; pointer-events: none;
         }
         .workspace-mode-bar { top: var(--safe-top); }
-        .layout-content > .filter-sticky, .storage-toolbar { top: calc(56px + var(--safe-top)); }
+        .layout-content > .filter-sticky, .storage-toolbar {
+            top: calc(var(--safe-top) + var(--workspace-tabs-height, 56px) + 6px);
+        }
         .layout-toggle { bottom: calc(12px + var(--safe-bottom)); }
         #lockScreen {
             height: 100dvh;
@@ -1990,7 +1992,7 @@ function renderList() {
 
             const exportData = {
                 meta: {
-                    version: "10.1.7",
+                    version: "10.1.8",
                     saveTime: timeStr,
                     description: "我的藏宝箱备份数据"
                 },
@@ -2722,7 +2724,7 @@ function initColorBarScroll() {
 }
 
 	</script>
-	<script src="./storage-room.js?v=10.1.7"></script>
+	<script src="./storage-room.js?v=10.1.8"></script>
 	<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

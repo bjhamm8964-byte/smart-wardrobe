@@ -99,6 +99,9 @@
             <button class="workspace-mode-btn active" type="button" data-workspace-mode="inventory">📦 物品库</button>
             <button class="workspace-mode-btn" type="button" data-workspace-mode="storage">🗺️ 储物间</button>`;
         content.insertBefore(modeBar, filter);
+        const syncTabsHeight = () => content.style.setProperty('--workspace-tabs-height', `${modeBar.offsetHeight}px`);
+        syncTabsHeight();
+        if ('ResizeObserver' in window) new ResizeObserver(syncTabsHeight).observe(modeBar);
 
         const section = document.createElement('section');
         section.id = 'storageRoomMode';
@@ -114,8 +117,8 @@
                     <button class="storage-btn active" type="button" data-storage-interaction="browse">👁 浏览</button>
                     <button class="storage-btn" type="button" data-storage-interaction="edit">📍 编辑位置</button>
                 </div>
-                <button class="storage-btn" id="storageAddMarker" type="button" aria-pressed="false" hidden>📍 添加位置</button>
                 <button class="storage-btn primary" id="storageChangeScene" type="button">🖼️ 上传场景</button>
+                <button class="storage-btn" id="storageAddMarker" type="button" aria-pressed="false" hidden>📍 添加位置</button>
                 <input id="storageSceneFile" type="file" accept="image/*" hidden>
             </div>
             <div class="storage-scene-library">
