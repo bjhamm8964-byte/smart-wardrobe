@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>我的藏宝箱 V10.1.13</title>
+    <title>我的藏宝箱 V10.1.14</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="./storage-room.css?v=10.1.13">
+    <link rel="stylesheet" href="./storage-room.css?v=10.1.14">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="./icon.png">
@@ -643,7 +643,7 @@
             <div class="input-group"><input type="text" id="editName" placeholder="名称"></div>
 
             <div class="input-group">
-                <label style="font-size:12px; color:var(--text-sub);">📏 尺码库存管理 (点击+号新增)</label>
+                <label style="font-size:12px; color:var(--text-sub);">📏 全新尺码库存（新增数量计入补货）</label>
                 <div id="editSizeContainer" style="background:rgba(128,128,128,0.05); padding:10px; border-radius:8px; margin-top:5px;"></div>
                 <div style="display:flex; gap:5px; margin-top:10px;">
                     <input type="text" id="editAddSizeName" placeholder="新尺码 (如 XL)" style="flex:1;">
@@ -725,7 +725,7 @@
             <input type="hidden" id="sizeQuickItemId">
             <div id="sizeQuickItemName" style="font-weight:bold; color:var(--accent);"></div>
             <div class="size-quick-list" id="sizeQuickList"></div>
-            <button class="btn-sub" style="width:100%;" onclick="openBatchStockFromSizeQuick()">📦 批量补货 / 添加新尺码</button>
+            <button class="btn-sub" id="sizeQuickRestock" style="width:100%;" onclick="openBatchStockFromSizeQuick()">📦 批量补货 / 添加新尺码</button>
         </div>
     </div>
 
@@ -1838,6 +1838,17 @@ function renderList() {
             document.getElementById('itemList').classList.toggle('view-list', currentView === 'list');
             say('click:toggleView');
         }
+        let editSizeDraft = null;
+        function stockCount(value) {
+            const qty = Number(value);
+            return Number.isFinite(qty) ? Math.max(0, Math.floor(qty)) : 0;
+        }
+        function namedStockTotal(sizes) {
+            return Object.values(sizes || {}).reduce((sum, qty) => sum + stockCount(qty), 0);
+        }
+        function unclassifiedStock(total, sizes) {
+            return Math.max(0, stockCount(total) - namedStockTotal(sizes));
+        }
         function openEditModal(id) {
             const item=inventory.find(x=>x.id===id); if(!item)return;
             document.getElementById('editId').value=item.id;
@@ -1851,23 +1862,28 @@ function renderList() {
             document.getElementById('editAddSizeName').value = '';
             document.getElementById('editAddSizeQty').value = '';
             renderColorContainer('editRecentColorsBar','editColor');
-            renderEditSizes(item);
+            editSizeDraft = { id: item.id, sizes: Object.assign(Object.create(null), item.sizeNew), unclassified: unclassifiedStock(item.newQty, item.sizeNew) };
+            renderEditSizes();
             document.getElementById('editModal').style.display='flex';
         }
-        function closeEditModal() { document.getElementById('editModal').style.display='none'; }
+        function closeEditModal() { editSizeDraft = null; document.getElementById('editModal').style.display='none'; }
 
         async function saveEdit() {
             const id=parseInt(document.getElementById('editId').value), item=inventory.find(x=>x.id===id); if(!item)return;
+            const draft = editSizeDraft;
+            if (draft?.id !== item.id) return;
+            const sizeNew = { ...draft.sizes };
+            const newQty = draft.unclassified + namedStockTotal(sizeNew);
+            const problem = window.validateStorageStock?.([{ ...item, sizeNew, newQty }]);
+            if (problem) { appAlert(problem); return; }
             item.cat=document.getElementById('editCat').value;
             item.name=document.getElementById('editName').value;
             item.price=parseFloat(document.getElementById('editPrice').value)||0;
             item.color=canonicalizeColor(document.getElementById('editColor').value, item.id);
             item.remark=document.getElementById('editRemark').value;
             saveColorToHistory(item.color);
-            if (item.sizeNew && Object.keys(item.sizeNew).length > 0) {
-                let totalNew = 0; for (let s in item.sizeNew) totalNew += item.sizeNew[s];
-                item.newQty = totalNew;
-            }
+            item.sizeNew = sizeNew;
+            item.newQty = newQty;
             const f=document.getElementById('editImg').files[0];
 
             if(f){
@@ -1886,48 +1902,55 @@ function renderList() {
             }
         }
 
-        function renderEditSizes(item) {
+        function renderEditSizes() {
             const container = document.getElementById('editSizeContainer');
-            if(!container) return;
-            container.innerHTML = '';
-            if (item.sizeNew && Object.keys(item.sizeNew).length > 0) {
-                for (let s in item.sizeNew) {
-                    const row = document.createElement('div');
-                    row.className = 'edit-size-row';
-                    const safeS = s.replace(/'/g, "\\'");
-                    row.innerHTML = `<span>${s}</span><input type="number" value="${item.sizeNew[s]}" min="1" onchange="updateSizeQtyInEdit('${safeS}', this.value)"><button class="btn-x" onclick="removeSizeInEdit('${safeS}')">×</button>`;
-                    container.appendChild(row);
-                }
-            } else { container.innerHTML = '<div style="font-size:12px; color:var(--text-sub); text-align:center;">暂无细分尺码 (视为均码)</div>'; }
+            if (!container || !editSizeDraft) return;
+            container.replaceChildren();
+            const summary = document.createElement('small');
+            summary.textContent = `未分码：${editSizeDraft.unclassified} 件（保留）`;
+            container.append(summary);
+            for (const [size, qty] of Object.entries(editSizeDraft.sizes)) {
+                const row = document.createElement('div');
+                row.className = 'edit-size-row';
+                const label = document.createElement('span');
+                label.textContent = size;
+                const input = document.createElement('input');
+                input.type = 'number'; input.min = '1'; input.value = qty;
+                input.setAttribute('aria-label', `${size} 数量`);
+                input.onchange = () => updateSizeQtyInEdit(size, input.value);
+                const remove = document.createElement('button');
+                remove.type = 'button'; remove.className = 'btn-x'; remove.textContent = '×';
+                remove.setAttribute('aria-label', `删除尺码 ${size}`);
+                remove.onclick = () => removeSizeInEdit(size);
+                row.append(label, input, remove);
+                container.append(row);
+            }
         }
 
         function addSizeInEdit() {
-            const id = parseInt(document.getElementById('editId').value), item = inventory.find(x => x.id === id);
             const name = document.getElementById('editAddSizeName').value.trim();
             const qty = parseInt(document.getElementById('editAddSizeQty').value);
-            if (!item) return;
+            if (!editSizeDraft) return;
             if (!name || isNaN(qty) || qty <= 0) { appAlert("尺码名称必填，数量必须大于0"); return; }
-            if (!item.sizeNew) item.sizeNew = {};
-            item.sizeNew[name] = (item.sizeNew[name] || 0) + qty;
-            renderEditSizes(item);
+            editSizeDraft.sizes[name] = stockCount(editSizeDraft.sizes[name]) + qty;
+            renderEditSizes();
             document.getElementById('editAddSizeName').value = '';
             document.getElementById('editAddSizeQty').value = '';
         }
 
         function updateSizeQtyInEdit(sizeName, newQty) {
-            const id = parseInt(document.getElementById('editId').value), item = inventory.find(x => x.id === id);
             const qty = parseInt(newQty);
-            if (!item) return;
-            if (qty > 0) item.sizeNew[sizeName] = qty;
-            else { appAlert("数量必须>0，如需删除请点击右侧 × 号"); renderEditSizes(item); }
+            if (!editSizeDraft) return;
+            if (qty > 0) editSizeDraft.sizes[sizeName] = qty;
+            else { appAlert("数量必须>0，如需删除请点击右侧 × 号"); renderEditSizes(); }
         }
 
         async function removeSizeInEdit(sizeName) {
-            const id = parseInt(document.getElementById('editId').value), item = inventory.find(x => x.id === id);
-            if (!item) return;
-            if(await appConfirm(`确定删除尺码 [${sizeName}] 及其库存吗?`)) {
-                delete item.sizeNew[sizeName];
-                renderEditSizes(item);
+            const draft = editSizeDraft;
+            if (!draft) return;
+            if (await appConfirm(`确定删除尺码 [${sizeName}] 及其库存吗?`) && editSizeDraft === draft) {
+                delete draft.sizes[sizeName];
+                renderEditSizes();
             }
         }
 
@@ -2400,25 +2423,41 @@ function mergeDataFile(file) {
             const id=parseInt(document.getElementById('stockId').value), item=inventory.find(x=>x.id===id), addQty=parseFloat(document.getElementById('addQty').value), addTotal=parseFloat(document.getElementById('addTotalCost').value);
             if(isNaN(addQty)||isNaN(addTotal)||addQty<=0)return;
             document.getElementById('batchUnitPrice').innerText=(addTotal/addQty).toFixed(2);
-            const tQty=item.newQty+item.usedQty, tVal=tQty*item.price, nVal=tVal+addTotal, nQty=tQty+addQty;
+            const tQty=stockCount(item.newQty)+stockCount(item.usedQty), tVal=tQty*item.price, nVal=tVal+addTotal, nQty=tQty+addQty;
             document.getElementById('newAvgPrice').innerText=(nVal/nQty).toFixed(2);
         }
         async function confirmStockAdd() {
             const id=parseInt(document.getElementById('stockId').value), item=inventory.find(x=>x.id===id), addQty=parseInt(document.getElementById('addQty').value), addTotal=parseFloat(document.getElementById('addTotalCost').value), addSize=document.getElementById('addSize').value.trim();
             if(!item||isNaN(addQty)||isNaN(addTotal)||addQty<=0)return;
-            const tQty=item.newQty+item.usedQty, tVal=tQty*item.price, nVal=tVal+addTotal, nQty=tQty+addQty;
+            const tQty=stockCount(item.newQty)+stockCount(item.usedQty), tVal=tQty*item.price, nVal=tVal+addTotal, nQty=tQty+addQty;
             const batchUnit=addTotal/addQty;
             if(batchUnit<item.price)say('cheap'); else if(batchUnit>item.price)say('expensive'); else say('click:save');
-            if(addSize) { if(!item.sizeNew) item.sizeNew = {}; item.sizeNew[addSize] = (item.sizeNew[addSize] || 0) + addQty; }
-            item.price=(nVal/nQty).toFixed(2); item.newQty+=addQty;
+            if (addSize) Object.assign(item, stockAdjustment(item, 'new', addSize, addQty).change);
+            else item.newQty = stockCount(item.newQty) + addQty;
+            item.price=(nVal/nQty).toFixed(2);
             await updateDB(); recordUpdateTime(); closeStockModal();
         }
-        function openSizeQuickModal(id) {
+        function stockFields(type) {
+            return type === 'used' ? ['usedQty', 'sizeUsed'] : ['newQty', 'sizeNew'];
+        }
+        function stockAdjustment(item, type, size, delta) {
+            const [totalKey, sizesKey] = stockFields(type);
+            const sizes = item[sizesKey] || {};
+            const current = size === null ? unclassifiedStock(item[totalKey], sizes) : stockCount(Object.hasOwn(sizes, size) ? sizes[size] : 0);
+            const next = Math.max(0, current + delta);
+            if (next === current) return null;
+            const change = { [totalKey]: Math.max(0, stockCount(item[totalKey]) + next - current) };
+            if (size !== null) change[sizesKey] = { ...sizes, [size]: next };
+            return { change, next };
+        }
+        function openSizeQuickModal(id, type) {
             const item = inventory.find(x => x.id === id);
-            if (!item || !item.sizeNew || Object.keys(item.sizeNew).length === 0) return false;
+            const [, sizesKey] = stockFields(type);
+            if (!item || Object.keys(item[sizesKey] || {}).length === 0) return false;
             document.getElementById('sizeQuickItemId').value = id;
-            document.getElementById('sizeQuickItemName').innerText = item.name;
-            renderSizeQuickRows(item);
+            document.getElementById('sizeQuickItemName').innerText = `${item.name} · ${type === 'used' ? '在用' : '全新'}`;
+            document.getElementById('sizeQuickRestock').hidden = type === 'used';
+            renderSizeQuickRows(item, type);
             document.getElementById('sizeQuickModal').style.display = 'flex';
             return true;
         }
@@ -2427,53 +2466,52 @@ function mergeDataFile(file) {
             document.getElementById('sizeQuickModal').style.display = 'none';
         }
 
-        function renderSizeQuickRows(item) {
+        function renderSizeQuickRows(item, type) {
             const list = document.getElementById('sizeQuickList');
             list.innerHTML = '';
-            const sizes = Object.keys(item.sizeNew || {});
-            if (!sizes.length) {
-                list.innerHTML = '<div class="size-quick-empty">暂无已命名尺码</div>';
-                return;
-            }
-            sizes.forEach(size => {
+            const [totalKey, sizesKey] = stockFields(type);
+            const quantities = item[sizesKey] || {};
+            [null, ...Object.keys(quantities)].forEach(size => {
+                const label = size ?? '未分码';
+                const qty = size === null ? unclassifiedStock(item[totalKey], quantities) : stockCount(quantities[size]);
                 const row = document.createElement('div');
                 row.className = 'size-quick-row';
                 const name = document.createElement('div');
                 name.className = 'size-quick-name';
-                name.textContent = size;
-                name.title = size;
+                name.textContent = label;
+                name.title = label;
                 const controls = document.createElement('div');
                 controls.className = 'size-quick-ctrl';
                 const minus = document.createElement('button');
                 minus.type = 'button';
                 minus.className = 'btn-mini';
                 minus.textContent = '−';
-                minus.setAttribute('aria-label', `${size} 减少一个`);
-                minus.disabled = Number(item.sizeNew[size]) <= 0;
+                minus.setAttribute('aria-label', `${label} 减少一个`);
+                minus.disabled = qty <= 0;
                 const count = document.createElement('span');
                 count.className = 'size-quick-count';
-                count.textContent = Math.max(0, Number(item.sizeNew[size]) || 0);
+                count.textContent = qty;
                 const plus = document.createElement('button');
                 plus.type = 'button';
                 plus.className = 'btn-mini';
                 plus.textContent = '+';
-                plus.setAttribute('aria-label', `${size} 增加一个`);
-                minus.addEventListener('click', () => adjustNamedSize(item.id, size, -1, count, minus));
-                plus.addEventListener('click', () => adjustNamedSize(item.id, size, 1, count, minus));
+                plus.setAttribute('aria-label', `${label} 增加一个`);
+                minus.addEventListener('click', () => adjustStockSize(item.id, type, size, -1, count, minus));
+                plus.addEventListener('click', () => adjustStockSize(item.id, type, size, 1, count, minus));
                 controls.append(minus, count, plus);
                 row.append(name, controls);
                 list.append(row);
             });
         }
 
-        async function adjustNamedSize(id, size, delta, countEl, minusButton) {
+        async function adjustStockSize(id, type, size, delta, countEl, minusButton) {
             const item = inventory.find(x => x.id === id);
-            if (!item || !item.sizeNew || !(size in item.sizeNew)) return;
-            const current = Math.max(0, Number(item.sizeNew[size]) || 0);
-            const next = Math.max(0, current + delta);
-            if (next === current) return;
-            item.sizeNew[size] = next;
-            item.newQty = Math.max(0, (Number(item.newQty) || 0) + (next - current));
+            const result = item && stockAdjustment(item, type, size, delta);
+            if (!result) return;
+            const { change, next } = result;
+            const problem = window.validateStorageStock?.([{ ...item, ...change }]);
+            if (problem) { appAlert(problem); return; }
+            Object.assign(item, change);
             countEl.textContent = next;
             minusButton.disabled = next <= 0;
             countEl.classList.remove('bump');
@@ -2490,11 +2528,12 @@ function mergeDataFile(file) {
         }
 
         async function mod(id, type, d) {
-            if (type === 'new' && openSizeQuickModal(id)) return;
+            if (openSizeQuickModal(id, type)) return;
             if (d > 0 && type === 'new') { openStockModal(id, 'new'); return; }
             const item = inventory.find(x => x.id === id);
             if (item) {
-                item[type==='new'?'newQty':'usedQty'] = Math.max(0, item[type==='new'?'newQty':'usedQty'] + d);
+                const [totalKey] = stockFields(type);
+                item[totalKey] = Math.max(0, stockCount(item[totalKey]) + d);
                 await updateDB(); recordUpdateTime();
             }
         }
@@ -2792,7 +2831,7 @@ function initColorBarScroll() {
 }
 
 	</script>
-	<script src="./storage-room.js?v=10.1.13"></script>
+	<script src="./storage-room.js?v=10.1.14"></script>
 	<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
