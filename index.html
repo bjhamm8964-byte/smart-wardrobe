@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>我的藏宝箱 V10.1.10</title>
+    <title>我的藏宝箱 V10.1.11</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="./storage-room.css?v=10.1.10">
+    <link rel="stylesheet" href="./storage-room.css?v=10.1.11">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="./icon.png">
@@ -231,14 +231,11 @@
         .btn-main { width: 100%; padding: 14px; border: none; border-radius: 8px; background: var(--btn-bg); color: var(--btn-text); font-weight: bold; cursor: pointer; font-size: 16px; box-shadow: 0 4px 0 rgba(0,0,0,0.2); transition: transform 0.1s; }
         .btn-main:active { transform: translateY(3px); box-shadow: none; }
 
-        .theme-switcher-area { margin-top: 10px; padding-top: 15px; border-top: 1px solid var(--border); }
-        .theme-title { font-size: 12px; color: var(--text-sub); margin-bottom: 10px; font-weight: bold; }
-        .theme-btn-group { display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-start; }
-        .theme-btn { width: 36px; height: 36px; border-radius: 8px; cursor: pointer; background: var(--bg-panel); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 20px; transition: transform 0.2s, background 0.2s; user-select: none; }
-        .theme-btn:hover { transform: scale(1.1); background: var(--highlight-bg); }
-        .theme-btn.active { background: var(--btn-bg); border-color: var(--btn-bg); transform: scale(1.1); box-shadow: 0 2px 8px var(--shadow); }
-        .btn-waifu-toggle { margin-top: 10px; width: 100%; padding: 10px; background: var(--bg-panel); border: 1px solid var(--border); color: var(--text-sub); border-radius: 8px; cursor: pointer; font-size: 13px; transition: all 0.2s; }
-        .btn-waifu-toggle:hover { color: var(--accent); border-color: var(--accent); }
+        .quick-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+        .quick-tools button { display: grid; place-items: center; min-width: 0; min-height: 44px; padding: 0; font-size: 19px; background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; touch-action: manipulation; }
+        .quick-tools button:hover, .quick-tools button[aria-pressed="true"] { background: var(--highlight-bg); border-color: var(--accent); }
+        .quick-tools button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .batch-backup-tools { display: flex; flex: 1 0 100%; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
 
         .filter-sticky { position: sticky; top: 0; z-index: 10; background: var(--bg-body); padding-top: 5px; margin-bottom: 20px; transition: background 0.3s;}
         .search-input { width: 100%; padding: 12px 15px; border: 1px solid var(--border); border-radius: 25px; font-size: 15px; box-shadow: 0 2px 5px var(--shadow); background: var(--bg-panel); color: var(--text-main);}
@@ -454,10 +451,14 @@
                 <div class="time-value" id="lastUpdateTime">--/-- --:--</div>
             </div>
             <button class="btn-batch-toggle" id="btnBatchMode" onclick="toggleBatchMode()">✨ 批量管理</button>
-            <div id="batchPanel" class="batch-actions" style="display: none;">
+            <div id="batchPanel" class="batch-actions" style="display: none; flex-wrap: wrap;">
                 <button class="btn-normal" onclick="selectAll()">全选</button>
                 <span style="font-size:12px; font-weight:bold;">已选: <span id="selectCount">0</span></span>
                 <button class="btn-danger" onclick="deleteSelected()">🗑️ 删除</button>
+                <div class="batch-backup-tools">
+                    <button class="btn-normal" type="button" onclick="document.getElementById('mergeFile').click()">🔗 追加合并</button>
+                    <button class="btn-normal" type="button" onclick="exportBeforeImport()">↩ 导出覆盖前备份</button>
+                </div>
             </div>
             <div class="stats-wrapper" id="statsWrapper">
                 <div class="scroll-arrow left" onclick="scrollStats(-150)">‹</div>
@@ -548,21 +549,15 @@
                 <button class="btn-main" onclick="addItem()">保存入库</button>
             </div>
 
-<div class="data-tools">
-    <div style="font-size:13px; margin-bottom:8px; font-weight:bold;">💾 数据备份 (文件)</div>
-    <input type="file" id="importFile" accept=".json" style="width:100%; margin-bottom:10px; font-size:12px; color:var(--text-sub);">
-    <div class="btn-group" style="display: flex; gap: 5px; flex-wrap: wrap;">
-        <button class="btn-sub" onclick="exportDataFile()" style="flex: 1;">📤 下载备份.json</button>
-        <button class="btn-sub" onclick="importDataFile()" style="flex: 1;" title="会清空当前数据">📥 覆盖读取</button>
-        <button class="btn-sub" onclick="mergeDataFile()" style="flex: 1; background: rgba(46, 125, 50, 0.2); color: #2e7d32; border: 1px solid #2e7d32;">🔗 追加合并</button>
-        <button class="btn-sub" onclick="importQuotesFile()" style="flex: 1; min-width: 100%; margin-top: 5px; background: rgba(197, 160, 89, 0.1); color: var(--accent); border: 1px dashed var(--accent);">🎭 注入外部台词包</button>
-    </div>
-</div>
-
-            <div class="theme-switcher-area">
-                <div class="theme-title">🎨 界面风格</div>
-                <div class="theme-btn-group" id="themeGroup"></div>
-                <button class="btn-waifu-toggle" onclick="toggleWaifu()">👁️ 召唤/隐藏看板娘</button>
+            <input type="file" id="importFile" accept=".json,application/json" hidden onchange="importDataFile(takeSelectedFile(this))">
+            <input type="file" id="quotesFile" accept=".json,application/json" hidden onchange="importQuotesFile(takeSelectedFile(this))">
+            <input type="file" id="mergeFile" accept=".json,application/json" hidden onchange="mergeDataFile(takeSelectedFile(this))">
+            <div class="quick-tools" role="group" aria-label="快捷工具">
+                <button type="button" id="restoreButton" onclick="document.getElementById('importFile').click()" title="读取存档（覆盖当前数据）" aria-label="读取存档（覆盖当前数据）">📥</button>
+                <button type="button" onclick="exportDataFile()" title="导出存档" aria-label="导出存档">📤</button>
+                <button type="button" onclick="document.getElementById('quotesFile').click()" title="读取台词" aria-label="读取台词">🎭</button>
+                <button type="button" id="waifuToggle" onclick="toggleWaifu()" title="显示或隐藏看板娘" aria-label="显示或隐藏看板娘" aria-pressed="false">👁️</button>
+                <button type="button" id="themeCycle" onclick="cycleTheme()" title="切换界面风格" aria-label="切换界面风格">🎨</button>
             </div>
 	            <div style="height: 20px;"></div>
 	        </div>
@@ -2016,31 +2011,45 @@ function renderList() {
                 storageRooms: storageBackup
             };
 
-            const jsonStr = JSON.stringify(exportData);
-            const blob = new Blob([jsonStr], { type: "application/json" });
+            downloadBackup(exportData, `宝箱备份_${timeStr.replace(/[: ]/g, '_')}.json`);
+            say('click:export');
+        }
+
+        function downloadBackup(data, filename) {
+            const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `宝箱备份_${timeStr.replace(/[: ]/g, '_')}.json`;
+            a.download = filename;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            say('click:export');
         }
 
-        async function importDataFile() {
-            const fileInput = document.getElementById('importFile');
-            const file = fileInput.files[0];
-            if (!file) { appAlert("请选择文件！"); return; }
-
-            if (!await appConfirm("⚠️ 读取存档将覆盖当前展示的所有物品，确定吗？")) return;
-
-            const reader = new FileReader();
-
-            reader.onload = async (e) => {
+        const BEFORE_IMPORT_KEY = 'wardrobe_before_import';
+        let isImporting = false;
+        function takeSelectedFile(input) {
+            const file = input.files[0];
+            input.value = '';
+            return file;
+        }
+        async function exportBeforeImport() {
+            try {
+                const backup = await localforage.getItem(BEFORE_IMPORT_KEY);
+                if (!backup) { appAlert('还没有覆盖前备份。'); return; }
+                downloadBackup(backup, '宝箱_上次覆盖前备份.json');
+            } catch (err) {
+                appAlert('导出覆盖前备份失败：' + err.message);
+            }
+        }
+        async function importDataFile(file) {
+            if (!file || isImporting) return;
+            isImporting = true;
+            const button = document.getElementById('restoreButton');
+            button.disabled = true;
                 try {
-                    const resultStr = e.target.result;
+                    const resultStr = await file.text();
                     if (!resultStr) throw new Error("文件内容为空");
 
                     const parsed = JSON.parse(resultStr);
@@ -2057,11 +2066,36 @@ function renderList() {
                         throw new Error("文件格式错误");
                     }
 
-                    inventory = loadedData;
-                    await updateDB(); // 等待写入
-                    if (Array.isArray(parsed.storageRooms) && typeof importStorageRoomBackup === 'function') {
-                        await importStorageRoomBackup(parsed.storageRooms);
+                    if (!loadedData.every(item => item && ['number', 'string'].includes(typeof item.id) && typeof item.name === 'string')) {
+                        throw new Error('存档包含无法识别的物品记录');
                     }
+                    if (parsed.storageRooms !== undefined && (!Array.isArray(parsed.storageRooms) ||
+                        !parsed.storageRooms.every(room => room && (!Array.isArray(room.markers) || room.markers.every(Boolean))))) {
+                        throw new Error('储物间存档格式错误');
+                    }
+
+                    const previous = {
+                        meta: { version: appVersion, saveTime: lastUpdateTime },
+                        data: inventory,
+                        storageRooms: typeof getStorageRoomBackup === 'function' ? getStorageRoomBackup() : []
+                    };
+                    // The file picker is the only confirmation. Do not replace data unless a rollback copy exists.
+                    await localforage.setItem(BEFORE_IMPORT_KEY, previous);
+                    await localforage.setItem(STORAGE_KEY, loadedData);
+                    inventory = loadedData;
+                    try {
+                        if (Array.isArray(parsed.storageRooms) && typeof importStorageRoomBackup === 'function') {
+                            await importStorageRoomBackup(parsed.storageRooms);
+                        }
+                    } catch (err) {
+                        inventory = previous.data;
+                        await localforage.setItem(STORAGE_KEY, previous.data);
+                        await importStorageRoomBackup(previous.storageRooms);
+                        throw err;
+                    }
+                    renderList();
+                    renderRecentColors();
+                    if (typeof onInventoryUpdatedForStorageRoom === 'function') onInventoryUpdatedForStorageRoom();
 
                     lastUpdateTime = loadedTime;
                     localStorage.setItem(UPDATE_KEY, loadedTime);
@@ -2074,23 +2108,21 @@ function renderList() {
                         fileTag.title = file.name;
                     }
 
-                    appAlert(`✅ 读取成功！\n📅 存档日期: ${loadedTime}\n📦 物品数量: ${inventory.length}`);
+                    appAlert(`✅ 读取成功！\n📅 存档日期: ${loadedTime}\n📦 物品数量: ${inventory.length}\n原数据可在「批量管理」中导出。`);
                     say('click:import');
 
                 } catch (err) {
                     console.error("读取错误:", err);
                     appAlert("❌ 读取失败：\n" + err.message);
+                } finally {
+                    button.disabled = false;
+                    isImporting = false;
                 }
-            };
-
-            reader.readAsText(file, "UTF-8");
         }
 
 		// --- 追加合并数据包功能 ---
-function mergeDataFile() {
-    const fileInput = document.getElementById('importFile');
-    const file = fileInput.files[0];
-    if (!file) { appAlert("请先选择要合并的备份文件！"); return; }
+function mergeDataFile(file) {
+    if (!file || isImporting) return;
 
     const reader = new FileReader();
 
@@ -2133,9 +2165,6 @@ function mergeDataFile() {
             }
             recordUpdateTime();
 
-            // 重置输入框
-            fileInput.value = "";
-
             // 玩家反馈：清晰告知新增量与总库存
             appAlert(`✅ 合并成功！\n📦 本次新增独立物品: ${addedCount} 件\n📊 当前库存总计: ${inventory.length} 件`);
 
@@ -2152,10 +2181,8 @@ function mergeDataFile() {
 }
 
         // --- 看板娘台词导入功能 ---
-        function importQuotesFile() {
-            const fileInput = document.getElementById('importFile');
-            const file = fileInput.files[0];
-            if (!file) { appAlert("请先在上方选择一个台词包 .json 文件！"); return; }
+        function importQuotesFile(file) {
+            if (!file) return;
 
             const reader = new FileReader();
 
@@ -2167,13 +2194,15 @@ function mergeDataFile() {
                     const parsedQuotes = JSON.parse(resultStr);
 
                     // 防呆校验：判断它是不是误传了物品备份文件（通过你定义的 meta 字段）
-                    if (parsedQuotes.meta && parsedQuotes.meta.version) {
+                    if (!parsedQuotes || typeof parsedQuotes !== 'object' || Array.isArray(parsedQuotes) ||
+                        Array.isArray(parsedQuotes.data) || parsedQuotes.meta?.version) {
                         throw new Error("格式错误：这是物品数据备份，请在上方点击【读取备份文件】！");
                     }
 
                     // 合并数据并存入数据库
-                    waifuQuotes = Object.assign({}, waifuQuotes, parsedQuotes);
-                    await localforage.setItem(QUOTES_KEY, waifuQuotes);
+                    const nextQuotes = { ...waifuQuotes, ...parsedQuotes };
+                    await localforage.setItem(QUOTES_KEY, nextQuotes);
+                    waifuQuotes = nextQuotes;
 
                     // ==========================================
                     // 游玩体感 (Juiciness) 反馈循环：
@@ -2189,9 +2218,6 @@ function mergeDataFile() {
                         }, 2500);
                     }
                     // ==========================================
-
-                    // 清理现场
-                    fileInput.value = "";
 
                 } catch (err) {
                     console.error("读取台词错误:", err);
@@ -2517,6 +2543,7 @@ function mergeDataFile() {
         }
 
         function initWaifu() {
+            syncWaifuToggle();
             if(window.innerWidth>768){
                 const v=localStorage.getItem(WAIFU_KEY)!=='false';
                 if(v) loadWaifu();
@@ -2548,6 +2575,11 @@ function mergeDataFile() {
                 loadWaifu();
                 localStorage.setItem(WAIFU_KEY,'true');
             }
+            syncWaifuToggle();
+        }
+        function syncWaifuToggle() {
+            const visible = window.innerWidth > 768 && localStorage.getItem(WAIFU_KEY) !== 'false';
+            document.getElementById('waifuToggle').setAttribute('aria-pressed', String(visible));
         }
         let tipsTimer;
         function showWaifuText(t) {
@@ -2635,16 +2667,24 @@ function initWaifuDrag(attempt = 0) {
 	    window.addEventListener('resize', () => updateTipsPosition(c), { passive: true });
 }
         function initTheme() { const t=localStorage.getItem(THEME_KEY)||'passion'; setTheme(t); }
+        function cycleTheme() {
+            const index = themes.findIndex(theme => theme.id === document.documentElement.getAttribute('data-theme'));
+            setTheme(themes[(index + 1) % themes.length].id);
+        }
         function setTheme(id) {
+            const theme = themes.find(entry => entry.id === id) || themes[0];
+            id = theme.id;
             document.documentElement.setAttribute('data-theme',id);
             localStorage.setItem(THEME_KEY,id);
-            renderThemeButtons(id);
+            const button = document.getElementById('themeCycle');
+            button.textContent = theme.icon;
+            button.title = `切换界面风格（当前：${theme.name}）`;
+            button.setAttribute('aria-label', button.title);
             const m={'passion':'passion','night':'night','jirai':'mesugaki','men':'men','gacha':'gacha','ladies':'ladies','wood':'normal'};
             const tp=m[id]||'normal';
             currentPersona=waifuQuotes[tp]?tp:'normal';
-            showWaifuText(`切换到${themes.find(x=>x.id===id).name}风格...`);
+            showWaifuText(`切换到${theme.name}风格...`);
         }
-        function renderThemeButtons(id) { const c=document.getElementById('themeGroup'); c.innerHTML=''; themes.forEach(t=>{ const b=document.createElement('div'); b.className=`theme-btn ${id===t.id?'active':''}`; b.innerText=t.icon; b.title=t.name; b.onclick=()=>setTheme(t.id); c.appendChild(b); }); }
 
         // --- 密码锁定逻辑 ---
         const MY_PASSWORD = "123mzynt";
@@ -2740,7 +2780,7 @@ function initColorBarScroll() {
 }
 
 	</script>
-	<script src="./storage-room.js?v=10.1.10"></script>
+	<script src="./storage-room.js?v=10.1.11"></script>
 	<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
