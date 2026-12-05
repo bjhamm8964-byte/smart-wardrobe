@@ -1035,8 +1035,17 @@
         row.dataset.itemId = idString(item.id);
         const preview = document.createElement('button');
         preview.type = 'button'; preview.className = 'storage-item-preview'; preview.title = '🔍 查看物品大图';
-        preview.setAttribute('aria-label', `查看 ${item.name || '物品'} 的大图`);
-        preview.append(itemThumbnailWithColor(item, 'storage-row-placeholder'));
+        const quantity = stockTotal(normalizeStock(marker.itemStock?.[idString(item.id)]));
+        preview.setAttribute('aria-label', `查看 ${item.name || '物品'} 的大图${quantity > 0 ? `，此处 ${quantity} 件` : ''}`);
+        const thumbnail = itemThumbnailWithColor(item, 'storage-row-placeholder');
+        if (quantity > 0) {
+            const badge = document.createElement('span');
+            badge.className = 'storage-item-quantity-badge';
+            badge.textContent = String(quantity);
+            badge.setAttribute('aria-hidden', 'true');
+            thumbnail.append(badge);
+        }
+        preview.append(thumbnail);
         preview.addEventListener('click', () => openItemDetail(item)); row.append(preview);
         const text = document.createElement('div');
         const name = document.createElement('div');
