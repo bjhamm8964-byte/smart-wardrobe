@@ -173,6 +173,8 @@
                     <div id="storageLocationsList" class="storage-locations-list"></div>
                 </div>
             </dialog>`;
+        // Keep tracking feedback visible in either workspace.
+        document.body.append(section.querySelector('#storageToast'));
         content.appendChild(section);
     }
 
@@ -566,8 +568,8 @@
         const layer = document.createElement('div');
         layer.className = 'storage-marker-layer';
         layer.id = 'storageMarkerLayer';
-        frame.append(image, layer);
-        stage.append(frame);
+        frame.append(image);
+        stage.append(frame, layer);
         room.markers.forEach((marker, index) => layer.append(buildMarker(marker, index)));
         for (const side of ['left', 'right']) {
             const edge = document.createElement('div');
@@ -610,9 +612,20 @@
     function applySceneViewport() {
         const frame=$('#storageSceneFrame'),stage=$('#storageSceneStage');
         if(!frame||!stage)return;
-        state.panX=clampScenePan(state.panX,frame.offsetWidth,stage.clientWidth,state.zoom);
-        state.panY=clampScenePan(state.panY,frame.offsetHeight,stage.clientHeight,state.zoom);
+        const width=frame.offsetWidth,height=frame.offsetHeight;
+        const stageWidth=stage.clientWidth,stageHeight=stage.clientHeight;
+        // Rendering a hidden workspace must not reset its current pan.
+        if (!width || !height || !stageWidth || !stageHeight) return;
+        state.panX=clampScenePan(state.panX,width,stageWidth,state.zoom);
+        state.panY=clampScenePan(state.panY,height,stageHeight,state.zoom);
         frame.style.transform=`translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+        // Match the transformed photo's bounds without scaling the overlay's controls.
+        const layer=$('#storageMarkerLayer');
+        if (layer) {
+            layer.style.width=`${width*state.zoom}px`;
+            layer.style.height=`${height*state.zoom}px`;
+            layer.style.translate=`${state.panX}px ${state.panY}px`;
+        }
         const level=$('#storageZoomLevel');if(level)level.textContent=`${Math.round(state.zoom*100)}%`;
         const out=$('[data-zoom="out"]',stage),inside=$('[data-zoom="in"]',stage);
         if(out)out.disabled=state.zoom<=1;if(inside)inside.disabled=state.zoom>=5;
@@ -761,8 +774,8 @@
 
     function positionStoragePopover(wrap) {
         const popover = $('.storage-marker-popover',wrap), button = $('.storage-marker',wrap);
-        const stage = $('#storageSceneStage'), frame = $('#storageSceneFrame');
-        if (!popover || !button || !stage || !frame || !wrap.isConnected) return;
+        const stage = $('#storageSceneStage');
+        if (!popover || !button || !stage || !wrap.isConnected) return;
         const rect = stage.getBoundingClientRect();
         const viewport = window.visualViewport;
         const safeStyle = getComputedStyle(document.documentElement);
@@ -774,15 +787,18 @@
             bottom:Math.min(rect.bottom,(viewport?.offsetTop || 0)+(viewport?.height || window.innerHeight)-safeInset('bottom'))-10
         };
         if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) return;
-        const scale = frame.getBoundingClientRect().width / frame.offsetWidth || 1;
-        popover.style.width = `${Math.min(270,(bounds.right-bounds.left)/scale)}px`;
-        popover.style.maxHeight = `${(bounds.bottom-bounds.top)/scale}px`;
-        const box = popover.getBoundingClientRect();
         const anchor = button.getBoundingClientRect();
+        if (anchor.right <= rect.left || anchor.left >= rect.right || anchor.bottom <= rect.top || anchor.top >= rect.bottom) {
+            if (activePopoverWrap === wrap) closeScenePopover();
+            return;
+        }
+        popover.style.width = `${Math.min(270,bounds.right-bounds.left)}px`;
+        popover.style.maxHeight = `${bounds.bottom-bounds.top}px`;
+        const box = popover.getBoundingClientRect();
         const point = fitPopover(anchor,bounds,box.width,box.height);
         const origin = wrap.getBoundingClientRect();
-        popover.style.left = `${(point.x-origin.left)/scale}px`;
-        popover.style.top = `${(point.y-origin.top)/scale}px`;
+        popover.style.left = `${point.x-origin.left}px`;
+        popover.style.top = `${point.y-origin.top}px`;
         popover.dataset.side = point.side;
     }
 
@@ -1626,6 +1642,10 @@
         const item = findItem(itemId);
         if (!item) return;
         const locations = findItemLocations(itemId);
+        if (!targetLocation && !locations.length) {
+            showToast('🧭 这件物品还没有放入锚点');
+            return;
+        }
         if (!targetLocation && (locations.length > 1 || (locations.length && stockTotal(remainingStock(item)) > 0))) {
             setWorkspaceMode('storage');
             const dialog = $('#storageLocationsDialog');
@@ -1688,15 +1708,13 @@
         state.selectedItemId = null;
         state.trackingMarkerId = location.marker.id;
         state.trackingItemId = idString(itemId);
-        state.zoom = 1;
-        state.panX=0;state.panY=0;state.addingMarker=false;
+        state.addingMarker=false;
         renderStorageRoom();
         setWorkspaceMode('storage');
         openDrawer();
         requestAnimationFrame(() => {
             const frame=$('#storageSceneFrame');
             if(frame){
-                state.zoom=2;
                 state.panX=-(location.marker.x/100-.5)*frame.offsetWidth*state.zoom;
                 state.panY=-(location.marker.y/100-.5)*frame.offsetHeight*state.zoom;
                 applySceneViewport();

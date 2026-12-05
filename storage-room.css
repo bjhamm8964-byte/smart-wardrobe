@@ -318,7 +318,13 @@
     -webkit-user-drag: none;
 }
 
-.storage-marker-layer { position: absolute; inset: 0; }
+.storage-marker-layer {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
 .storage-empty-scene {
     display: grid;
     justify-items: center;
