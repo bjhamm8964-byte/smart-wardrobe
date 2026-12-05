@@ -1088,7 +1088,7 @@
         $('#storageTrayCount').textContent = `${candidates.length}种 · 已定位 ${total-pending}/${total}件`;
         $('#storageTrayHint').textContent = state.interaction === 'edit'
             ? (showPlaced ? '拖放分配剩余数量；移动已有数量请点位置内的“数量 / 使用 / 移动”' : '按尺码、全新/在用分配；全部放好后卡片消失')
-            : (showPlaced ? '已关联位置的物品；切换编辑可添加其他位置' : '未关联到任何位置的物品');
+            : (showPlaced ? '已关联位置的物品；切换编辑可添加其他位置' : '显示仍有数量待整理的物品；带底色表示已放置一部分');
         if (!visible.length) {
             const empty = document.createElement('div');
             empty.className = 'storage-tray-empty';
@@ -1102,9 +1102,14 @@
     }
 
     function buildTrayCard(item) {
+        const remaining = remainingStock(item).filter(row => row.qty > 0);
+        const pendingQty = stockTotal(remaining);
+        const totalQty = stockTotal(stockBins(item));
+        const partial = state.trayScope !== 'placed' && pendingQty > 0 && pendingQty < totalQty;
         const card = document.createElement('button');
         card.type = 'button';
         card.className = `storage-tray-card${idString(item.id) === state.selectedItemId ? ' selected' : ''}`;
+        if (partial) card.classList.add('is-partially-placed');
         card.dataset.itemId = idString(item.id);
         card.draggable = state.interaction === 'edit';
         card.append(itemVisual(item, 'storage-card-placeholder'));
@@ -1112,7 +1117,6 @@
         name.className = 'storage-tray-card-name';
         name.textContent = item.name || '未命名物品';
         card.append(name);
-        const remaining = remainingStock(item).filter(row => row.qty > 0);
         if (remaining.length && state.trayScope !== 'placed') {
             const pending = document.createElement('span'); pending.className = 'storage-item-row-meta';
             pending.textContent = `待整理：${stockLabel(remaining)}`; card.append(pending);
@@ -1120,8 +1124,8 @@
         const locationCount = findItemLocations(item.id).length;
         if (locationCount) {
             const badge = document.createElement('span');
-            badge.className = 'storage-item-row-meta';
-            badge.textContent = `已关联 ${locationCount} 个位置`;
+            badge.className = partial ? 'storage-partial-badge' : 'storage-item-row-meta';
+            badge.textContent = partial ? `已放 ${totalQty - pendingQty}/${totalQty} 件` : `已关联 ${locationCount} 个位置`;
             card.append(badge);
         }
         card.title = '🔍 单击查看大图；拖到标记点放置';
