@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>我的藏宝箱 V10.1.11</title>
+    <title>我的藏宝箱 V10.1.12</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="./storage-room.css?v=10.1.11">
+    <link rel="stylesheet" href="./storage-room.css?v=10.1.12">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="./icon.png">
@@ -179,8 +179,6 @@
         }
         .wood-panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 12px var(--shadow); transition: all 0.3s ease; }
 
-        .storage-bar-area { margin-bottom: 10px; padding: 0 5px; }
-        .storage-text { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-sub); margin-bottom: 4px; }
         .storage-track { width: 100%; height: 6px; background: var(--progress-bg); border-radius: 3px; overflow: hidden; }
         .storage-fill { height: 100%; width: 0%; background: var(--progress-fill); transition: width 0.5s ease; }
         .time-dashboard { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 15px; text-align: center; box-shadow: 0 2px 5px var(--shadow); }
@@ -231,11 +229,10 @@
         .btn-main { width: 100%; padding: 14px; border: none; border-radius: 8px; background: var(--btn-bg); color: var(--btn-text); font-weight: bold; cursor: pointer; font-size: 16px; box-shadow: 0 4px 0 rgba(0,0,0,0.2); transition: transform 0.1s; }
         .btn-main:active { transform: translateY(3px); box-shadow: none; }
 
-        .quick-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+        .quick-tools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
         .quick-tools button { display: grid; place-items: center; min-width: 0; min-height: 44px; padding: 0; font-size: 19px; background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; touch-action: manipulation; }
         .quick-tools button:hover, .quick-tools button[aria-pressed="true"] { background: var(--highlight-bg); border-color: var(--accent); }
         .quick-tools button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-        .batch-backup-tools { display: flex; flex: 1 0 100%; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
 
         .filter-sticky { position: sticky; top: 0; z-index: 10; background: var(--bg-body); padding-top: 5px; margin-bottom: 20px; transition: background 0.3s;}
         .search-input { width: 100%; padding: 12px 15px; border: 1px solid var(--border); border-radius: 25px; font-size: 15px; box-shadow: 0 2px 5px var(--shadow); background: var(--bg-panel); color: var(--text-main);}
@@ -341,9 +338,13 @@
             .polaroid-card .btn-del, .polaroid-card .btn-edit, .polaroid-card .btn-copy, .polaroid-card .btn-track { opacity: 1; }
         }
 
-        .batch-actions { display: flex; gap: 10px; margin-bottom: 15px; padding: 10px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; align-items: center; justify-content: space-between; animation: fadeIn 0.3s; }
+        .batch-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 4px; margin-bottom: 10px; min-height: 44px; align-items: center; }
+        .batch-actions [hidden] { display: none; }
+        .batch-actions #btnBatchMode[aria-expanded="false"] { grid-column: 1 / -1; }
+        .batch-actions #selectCountLabel { font-size: 12px; font-weight: 700; white-space: nowrap; }
+        .batch-actions button:not(#btnBatchMode) { min-width: 32px; min-height: 44px; padding: 0 6px; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
-        .btn-batch-toggle { width: 100%; padding: 10px; margin-bottom: 10px; background: transparent; border: 1px dashed var(--accent); color: var(--accent); border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.2s; }
+        .btn-batch-toggle { width: 100%; min-height: 44px; padding: 0 6px; background: transparent; border: 1px dashed var(--accent); color: var(--accent); border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.2s; }
         .btn-batch-toggle:hover { background: rgba(197, 160, 89, 0.1); }
         .btn-batch-toggle.active { background: var(--accent); color: var(--bg-panel); border-style: solid; }
         .btn-danger { background: #d32f2f; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px;}
@@ -443,22 +444,16 @@
                 <span id="currentFileTag" class="file-tag"></span>
                 <span class="app-heading">📜 <span>我的藏宝箱</span><small id="appVersion" class="app-version"></small></span>
             </h2>
-            <div class="storage-bar-area">
-                <div class="storage-text"><span>📦 空间: 无限 (IndexedDB)</span></div>
-            </div>
             <div class="time-dashboard">
                 <div class="time-label">📅 最近更新时间</div>
                 <div class="time-value" id="lastUpdateTime">--/-- --:--</div>
             </div>
-            <button class="btn-batch-toggle" id="btnBatchMode" onclick="toggleBatchMode()">✨ 批量管理</button>
-            <div id="batchPanel" class="batch-actions" style="display: none; flex-wrap: wrap;">
-                <button class="btn-normal" onclick="selectAll()">全选</button>
-                <span style="font-size:12px; font-weight:bold;">已选: <span id="selectCount">0</span></span>
-                <button class="btn-danger" onclick="deleteSelected()">🗑️ 删除</button>
-                <div class="batch-backup-tools">
-                    <button class="btn-normal" type="button" onclick="document.getElementById('mergeFile').click()">🔗 追加合并</button>
-                    <button class="btn-normal" type="button" onclick="exportBeforeImport()">↩ 导出覆盖前备份</button>
-                </div>
+            <div id="batchPanel" class="batch-actions" role="group" aria-label="批量管理">
+                <button class="btn-batch-toggle" id="btnBatchMode" type="button" onclick="toggleBatchMode()" aria-expanded="false">✨ 批量管理</button>
+                <button class="btn-normal" type="button" data-batch-action onclick="selectAll()" hidden>全选</button>
+                <span id="selectCountLabel" data-batch-action aria-live="polite" hidden>已选 <span id="selectCount">0</span></span>
+                <button class="btn-danger" type="button" data-batch-action onclick="deleteSelected()" aria-label="删除所选物品" title="删除所选物品" hidden>🗑️</button>
+                <button class="btn-normal" type="button" data-batch-action onclick="exportBeforeImport()" aria-label="导出覆盖前备份" title="导出覆盖前备份" hidden>↩</button>
             </div>
             <div class="stats-wrapper" id="statsWrapper">
                 <div class="scroll-arrow left" onclick="scrollStats(-150)">‹</div>
@@ -555,6 +550,7 @@
             <div class="quick-tools" role="group" aria-label="快捷工具">
                 <button type="button" id="restoreButton" onclick="document.getElementById('importFile').click()" title="读取存档（覆盖当前数据）" aria-label="读取存档（覆盖当前数据）">📥</button>
                 <button type="button" onclick="exportDataFile()" title="导出存档" aria-label="导出存档">📤</button>
+                <button type="button" onclick="document.getElementById('mergeFile').click()" title="追加合并" aria-label="追加合并">🔗</button>
                 <button type="button" onclick="document.getElementById('quotesFile').click()" title="读取台词" aria-label="读取台词">🎭</button>
                 <button type="button" id="waifuToggle" onclick="toggleWaifu()" title="显示或隐藏看板娘" aria-label="显示或隐藏看板娘" aria-pressed="false">👁️</button>
                 <button type="button" id="themeCycle" onclick="cycleTheme()" title="切换界面风格" aria-label="切换界面风格">🎨</button>
@@ -839,6 +835,11 @@
             /* Keep the navigation sticky, but let its multi-row controls scroll away
                on both phones and tablets without covering the content below. */
             .layout-content > .filter-sticky, .storage-toolbar { position: static; }
+            .tools-collapsed .layout-content > .workspace-mode-bar {
+                position: static;
+                box-shadow: none;
+                backdrop-filter: none;
+            }
             .main-wrapper { overflow-anchor: none; }
         }
         @media (any-pointer: coarse) {
@@ -857,6 +858,10 @@
             }
         }
         @media (orientation: portrait) and (any-pointer: coarse) {
+            .main-wrapper.tools-collapsed .layout-content {
+                top: auto;
+                margin-top: calc(4px - var(--page-pad));
+            }
             .main-wrapper .layout-toggle, .main-wrapper.tools-collapsed .layout-toggle {
                 left: 50%; top: auto; bottom: calc(12px + var(--safe-bottom));
                 width: 78px; height: 44px; writing-mode: horizontal-tb;
@@ -2334,7 +2339,14 @@ function mergeDataFile(file) {
         function initColorPalette() { applyColorPaletteState(localStorage.getItem(COLOR_PALETTE_COLLAPSED_KEY)==='true',false); }
         function resetForm() { document.getElementById('newName').value=''; if(!document.getElementById('lockPrice').checked){document.getElementById('newPrice').value='';document.getElementById('calcTotal').value='';document.getElementById('calcCount').value='';document.getElementById('calcResult').innerText='0';} document.getElementById('newQty').value='1'; document.getElementById('newSize').value=''; document.getElementById('newRemark').value=''; document.getElementById('newImg').value=''; document.getElementById('fileNameDisplay').style.display='none'; }
         function toggleBatchMode() { isBatchMode=!isBatchMode; selectedIds.clear(); updateBatchUI(); renderList(); say('click:batch'); }
-        function updateBatchUI() { const b=document.getElementById('btnBatchMode'), p=document.getElementById('batchPanel'); if(isBatchMode){b.classList.add('active');b.innerText='退出批量管理';p.style.display='flex';document.getElementById('selectCount').innerText=0;}else{b.classList.remove('active');b.innerText='✨ 批量管理';p.style.display='none';} }
+        function updateBatchUI() {
+            const toggle = document.getElementById('btnBatchMode');
+            toggle.classList.toggle('active', isBatchMode);
+            toggle.textContent = isBatchMode ? '完成' : '✨ 批量管理';
+            toggle.setAttribute('aria-expanded', String(isBatchMode));
+            document.querySelectorAll('#batchPanel [data-batch-action]').forEach(action => { action.hidden = !isBatchMode; });
+            document.getElementById('selectCount').textContent = selectedIds.size;
+        }
         function toggleSelect(id) { if(selectedIds.has(id))selectedIds.delete(id); else selectedIds.add(id); document.getElementById('selectCount').innerText=selectedIds.size; renderList(); }
         function selectAll() { const v=inventory.filter(item => { const search = document.getElementById('searchBox').value.toLowerCase(); const matchText = item.name.toLowerCase().includes(search) || item.cat.includes(search); const matchColor = activeColorFilter ? colorsMatch(item.color, activeColorFilter) : true; const matchCat = activeCategoryFilter ? (item.cat === activeCategoryFilter) : true; return matchText && matchColor && matchCat; }); if(selectedIds.size===v.length)selectedIds.clear(); else v.forEach(i=>selectedIds.add(i.id)); document.getElementById('selectCount').innerText=selectedIds.size; renderList(); }
 
@@ -2780,7 +2792,7 @@ function initColorBarScroll() {
 }
 
 	</script>
-	<script src="./storage-room.js?v=10.1.11"></script>
+	<script src="./storage-room.js?v=10.1.12"></script>
 	<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
