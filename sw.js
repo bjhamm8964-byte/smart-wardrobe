@@ -1,12 +1,12 @@
-const CACHE_NAME = 'wardrobe-cache-v51';
+const CACHE_NAME = 'wardrobe-cache-v52';
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
   './icon.png',
-  './storage-room.css?v=10.1.18',
-  './storage-room.js?v=10.1.18',
+  './storage-room.css?v=10.1.19',
+  './storage-room.js?v=10.1.19',
   './sw.js',
   'https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js',
   'https://unpkg.com/live2d-widget@3.1.4/lib/L2Dwidget.min.js'

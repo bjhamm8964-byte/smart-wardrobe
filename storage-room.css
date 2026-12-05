@@ -553,6 +553,7 @@
 }
 .storage-item-row { display: grid; grid-template-columns: 60px minmax(0,1fr) 38px; gap: 8px; align-items: center; padding: 7px; }
 .storage-item-row.is-tracked-item {
+    content-visibility: visible;
     border-color: #ffca28;
     background: color-mix(in srgb, #ffca28 16%, var(--bg-body));
     box-shadow: 0 0 0 2px rgba(255,202,40,.22);

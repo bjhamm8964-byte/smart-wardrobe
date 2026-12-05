@@ -17,6 +17,7 @@
         selectedItemId: null,
         trackingMarkerId: null,
         trackingItemId: null,
+        trackingPulse: false,
         zoom: 1,
         panX: 0,
         panY: 0,
@@ -477,6 +478,7 @@
         state.selectedItemId = null;
         state.trackingMarkerId = null;
         state.trackingItemId = null;
+        state.trackingPulse = false;
         state.zoom = 1;
         renderStorageRoom();
     }
@@ -702,7 +704,7 @@
 
     function buildMarker(marker, index) {
         const wrap = document.createElement('div');
-        wrap.className = `storage-marker-wrap${marker.id === state.trackingMarkerId ? ' is-tracking' : ''}`;
+        wrap.className = `storage-marker-wrap${state.trackingPulse && marker.id === state.trackingMarkerId ? ' is-tracking' : ''}`;
         wrap.dataset.markerId = marker.id;
         wrap.style.left = `${marker.x}%`;
         wrap.style.top = `${marker.y}%`;
@@ -914,7 +916,7 @@
         state.selectedMarkerId = markerId;
         document.querySelectorAll('.storage-marker').forEach(button => button.classList.toggle('selected', button.dataset.markerId === markerId));
         renderDrawer();
-        openDrawer();
+        openDrawer({ revealTracked: true });
     }
 
     function renderDrawer() {
@@ -1047,7 +1049,8 @@
 
     function buildDrawerItem(item, marker) {
         const row = document.createElement('div');
-        row.className = `storage-item-row${idString(item.id) === state.trackingItemId ? ' is-tracked-item' : ''}`;
+        const tracked = marker.id === state.trackingMarkerId && idString(item.id) === state.trackingItemId;
+        row.className = `storage-item-row${tracked ? ' is-tracked-item' : ''}`;
         row.dataset.itemId = idString(item.id);
         const preview = document.createElement('button');
         preview.type = 'button'; preview.className = 'storage-item-preview'; preview.title = '🔍 查看物品大图';
@@ -1550,8 +1553,29 @@
         }
     }
 
-    function openDrawer() {
+    function openDrawer({ revealTracked = false } = {}) {
         $('#storageLocationDrawer')?.classList.add('open');
+        if (revealTracked) revealTrackedDrawerItem();
+    }
+
+    function revealTrackedDrawerItem() {
+        const { trackingMarkerId, trackingItemId } = state;
+        if (!trackingItemId || state.selectedMarkerId !== trackingMarkerId) return;
+        requestAnimationFrame(() => {
+            if (state.trackingItemId !== trackingItemId || state.trackingMarkerId !== trackingMarkerId ||
+                state.selectedMarkerId !== trackingMarkerId || !$('#storageLocationDrawer')?.classList.contains('open') ||
+                $('#storageRoomMode')?.hidden) return;
+            const body = $('#storageDrawerBody');
+            const row = body?.querySelector('.storage-item-row.is-tracked-item');
+            if (!row || !body.clientHeight) return;
+            const viewTop = body.getBoundingClientRect().top + body.clientTop;
+            const { top, bottom, height } = row.getBoundingClientRect();
+            if (top >= viewTop && bottom <= viewTop + body.clientHeight) return;
+            const offset = top - viewTop - Math.max(0, (body.clientHeight - height) / 2);
+            const destination = Math.max(0, Math.min(body.scrollHeight - body.clientHeight, body.scrollTop + offset));
+            const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+            body.scrollTo({ top: destination, behavior: reduceMotion ? 'auto' : 'smooth' });
+        });
     }
 
     function closeDrawer() {
@@ -1691,6 +1715,7 @@
             state.selectedItemId = idString(itemId);
             state.trackingMarkerId = null;
             state.trackingItemId = null;
+            state.trackingPulse = false;
             if (!state.activeRoomId && state.rooms[0]) state.activeRoomId = state.rooms[0].id;
             renderStorageRoom();
             setWorkspaceMode('storage');
@@ -1708,10 +1733,11 @@
         state.selectedItemId = null;
         state.trackingMarkerId = location.marker.id;
         state.trackingItemId = idString(itemId);
+        state.trackingPulse = true;
         state.addingMarker=false;
         renderStorageRoom();
         setWorkspaceMode('storage');
-        openDrawer();
+        openDrawer({ revealTracked: true });
         requestAnimationFrame(() => {
             const frame=$('#storageSceneFrame');
             if(frame){
@@ -1727,9 +1753,8 @@
         showToast(`已定位：${location.room.name} › ${location.marker.name} · ${placementSizeLabel(location.marker, itemId)}`);
         state.trackingTimer = window.setTimeout(() => {
             document.querySelectorAll('.storage-marker-wrap.is-tracking').forEach(node => node.classList.remove('is-tracking'));
-            document.querySelectorAll('.storage-item-row.is-tracked-item').forEach(node => node.classList.remove('is-tracked-item'));
-            state.trackingMarkerId = null;
-            state.trackingItemId = null;
+            // End the marker animation, but keep the target available when reopening its drawer.
+            state.trackingPulse = false;
         }, 12000);
     }
 
