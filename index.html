@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>我的藏宝箱 V10.1.14</title>
+    <title>我的藏宝箱 V10.1.15</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="./storage-room.css?v=10.1.14">
+    <link rel="stylesheet" href="./storage-room.css?v=10.1.15">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="./icon.png">
@@ -1643,8 +1643,8 @@
             initSmartColorPicker();
             initColorPalette();
             updateTimeDisplay();
-            renderList();
             if (typeof initStorageRoomMode === 'function') await initStorageRoomMode();
+            renderList();
             initFilterReturn();
             initPCScroll();
             initWaifu();
@@ -1671,13 +1671,17 @@
             }
             try {
                 await localforage.setItem(STORAGE_KEY, inventory);
-                renderList();
-                renderRecentColors();
-                if (typeof onInventoryUpdatedForStorageRoom === 'function') onInventoryUpdatedForStorageRoom();
+                refreshInventoryAfterSave();
             } catch (err) {
                 appAlert("❌ 保存失败：" + err);
                 console.error(err);
             }
+        }
+
+        function refreshInventoryAfterSave() {
+            renderList();
+            renderRecentColors();
+            window.onInventoryUpdatedForStorageRoom?.();
         }
 
         // 添加物品 (Async)
@@ -1782,21 +1786,13 @@ function renderList() {
 	        const imgHtml = item.img ? `<img class="card-img" alt="" decoding="async">` : `<div class="no-img-label">${item.cat}</div>`;
 
 
-        let sizeTagsHtml = '<div class="size-tags-container">';
-        if (item.sizeNew && Object.keys(item.sizeNew).length > 0) {
-            for (let s in item.sizeNew) {
-                if(item.sizeNew[s] > 0) sizeTagsHtml += `<span class="size-tag">${s} <b>x${item.sizeNew[s]}</b></span>`;
-            }
-        }
-        sizeTagsHtml += '</div>';
-
         let actionBtns = isBatchMode ? "" : `
             <button class="btn-del" onclick="delItem(${item.id})" title="删除">🗑️</button>
             <button class="btn-edit" onclick="openEditModal(${item.id})" title="编辑">✏️</button>
             <button class="btn-copy" onclick="copyToInput(${item.id})" title="复制到录入">📋</button>
             <button class="btn-track" onclick="locateItemInStorageRoom(${item.id})" title="追踪存放位置" aria-label="追踪存放位置">🧭</button>
             <div class="stock-row"><span class="stock-label">📦 全新</span><div class="stock-ctrl"><div class="btn-mini" onclick="mod(${item.id}, 'new', -1)">-</div><span class="big-num num-new">${item.newQty}</span><div class="btn-mini" onclick="mod(${item.id}, 'new', 1)">+</div></div></div>
-            ${sizeTagsHtml}
+            <div class="size-tags-container"></div>
             <div class="stock-row"><span class="stock-label">⚡ 在用</span><div class="stock-ctrl"><div class="btn-mini" onclick="mod(${item.id}, 'used', -1)">-</div><span class="big-num num-used">${item.usedQty}</span><div class="btn-mini" onclick="mod(${item.id}, 'used', 1)">+</div></div></div>
         `;
 
@@ -1810,6 +1806,8 @@ function renderList() {
                 <div class="card-meta"><span>${item.cat}</span><span class="price-tag">¥${item.price}</span></div>
                 ${actionBtns}
             </div>`;
+        const sizeTags = card.querySelector('.size-tags-container');
+        if (sizeTags) renderInventorySizeTags(sizeTags, item);
         const imageArea = card.querySelector('.card-img-area');
 	        const thumbnail = card.querySelector('.card-img');
 	        if (thumbnail) {
@@ -1907,7 +1905,7 @@ function renderList() {
             if (!container || !editSizeDraft) return;
             container.replaceChildren();
             const summary = document.createElement('small');
-            summary.textContent = `未分码：${editSizeDraft.unclassified} 件（保留）`;
+            summary.textContent = `无尺码：${editSizeDraft.unclassified} 件（保留）`;
             container.append(summary);
             for (const [size, qty] of Object.entries(editSizeDraft.sizes)) {
                 const row = document.createElement('div');
@@ -2440,6 +2438,25 @@ function mergeDataFile(file) {
         function stockFields(type) {
             return type === 'used' ? ['usedQty', 'sizeUsed'] : ['newQty', 'sizeNew'];
         }
+        function renderInventorySizeTags(container, item) {
+            for (const type of ['new', 'used']) {
+                const [totalKey, sizesKey] = stockFields(type);
+                const sizes = item[sizesKey] || {};
+                const bins = [['无尺码', unclassifiedStock(item[totalKey], sizes)], ...Object.entries(sizes)];
+                for (const [size, value] of bins) {
+                    const qty = stockCount(value);
+                    if (!qty) continue;
+                    const tag = document.createElement('span');
+                    tag.className = 'size-tag';
+                    tag.textContent = `${type === 'used' ? '⚡ ' : ''}${size} `;
+                    tag.title = `${size} · ${type === 'used' ? '在用' : '全新'} ${qty} 件`;
+                    const amount = document.createElement('b');
+                    amount.textContent = `×${qty}`;
+                    tag.append(amount);
+                    container.append(tag);
+                }
+            }
+        }
         function stockAdjustment(item, type, size, delta) {
             const [totalKey, sizesKey] = stockFields(type);
             const sizes = item[sizesKey] || {};
@@ -2472,7 +2489,7 @@ function mergeDataFile(file) {
             const [totalKey, sizesKey] = stockFields(type);
             const quantities = item[sizesKey] || {};
             [null, ...Object.keys(quantities)].forEach(size => {
-                const label = size ?? '未分码';
+                const label = size ?? '无尺码';
                 const qty = size === null ? unclassifiedStock(item[totalKey], quantities) : stockCount(quantities[size]);
                 const row = document.createElement('div');
                 row.className = 'size-quick-row';
@@ -2504,20 +2521,50 @@ function mergeDataFile(file) {
             });
         }
 
+        let stockAdjustmentBusy = false;
         async function adjustStockSize(id, type, size, delta, countEl, minusButton) {
+            if (stockAdjustmentBusy) return;
             const item = inventory.find(x => x.id === id);
             const result = item && stockAdjustment(item, type, size, delta);
             if (!result) return;
             const { change, next } = result;
-            const problem = window.validateStorageStock?.([{ ...item, ...change }]);
-            if (problem) { appAlert(problem); return; }
-            Object.assign(item, change);
-            countEl.textContent = next;
-            minusButton.disabled = next <= 0;
-            countEl.classList.remove('bump');
-            void countEl.offsetWidth;
-            countEl.classList.add('bump');
-            await updateDB();
+            const commitInventory = async () => {
+                if (!inventory.includes(item)) throw new Error('物品记录已变化，请重新操作。');
+                const problem = window.validateStorageStock?.([{ ...item, ...change }]);
+                if (problem) throw new Error(problem);
+                const before = Object.entries(change).map(([key]) => [key, item[key], Object.hasOwn(item, key)]);
+                Object.assign(item, change);
+                try {
+                    await localforage.setItem(STORAGE_KEY, inventory);
+                } catch (error) {
+                    for (const [key, oldValue, existed] of before) {
+                        if (existed) item[key] = oldValue;
+                        else delete item[key];
+                    }
+                    throw error;
+                }
+            };
+            stockAdjustmentBusy = true;
+            try {
+                if (delta === -1 && window.deductStoredInventoryUnit) {
+                    if (!await window.deductStoredInventoryUnit(item, size, type, commitInventory)) return;
+                } else {
+                    await commitInventory();
+                }
+            } catch (error) {
+                appAlert(`数量修改未完成：${error.message}`);
+                return;
+            } finally {
+                stockAdjustmentBusy = false;
+            }
+            refreshInventoryAfterSave();
+            if (countEl) {
+                countEl.textContent = next;
+                minusButton.disabled = next <= 0;
+                countEl.classList.remove('bump');
+                void countEl.offsetWidth;
+                countEl.classList.add('bump');
+            }
             recordUpdateTime();
         }
 
@@ -2528,14 +2575,10 @@ function mergeDataFile(file) {
         }
 
         async function mod(id, type, d) {
+            if (stockAdjustmentBusy) return;
             if (openSizeQuickModal(id, type)) return;
             if (d > 0 && type === 'new') { openStockModal(id, 'new'); return; }
-            const item = inventory.find(x => x.id === id);
-            if (item) {
-                const [totalKey] = stockFields(type);
-                item[totalKey] = Math.max(0, stockCount(item[totalKey]) + d);
-                await updateDB(); recordUpdateTime();
-            }
+            await adjustStockSize(id, type, null, d);
         }
 
         /* =========================================
@@ -2831,7 +2874,7 @@ function initColorBarScroll() {
 }
 
 	</script>
-	<script src="./storage-room.js?v=10.1.14"></script>
+	<script src="./storage-room.js?v=10.1.15"></script>
 	<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
