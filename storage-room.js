@@ -1036,7 +1036,7 @@
         const preview = document.createElement('button');
         preview.type = 'button'; preview.className = 'storage-item-preview'; preview.title = '🔍 查看物品大图';
         preview.setAttribute('aria-label', `查看 ${item.name || '物品'} 的大图`);
-        preview.append(itemVisual(item, 'storage-row-placeholder'));
+        preview.append(itemThumbnailWithColor(item, 'storage-row-placeholder'));
         preview.addEventListener('click', () => openItemDetail(item)); row.append(preview);
         const text = document.createElement('div');
         const name = document.createElement('div');
@@ -1112,7 +1112,7 @@
         if (partial) card.classList.add('is-partially-placed');
         card.dataset.itemId = idString(item.id);
         card.draggable = state.interaction === 'edit';
-        card.append(itemVisual(item, 'storage-card-placeholder'));
+        card.append(itemThumbnailWithColor(item, 'storage-card-placeholder'));
         const name = document.createElement('span');
         name.className = 'storage-tray-card-name';
         name.textContent = item.name || '未命名物品';
@@ -1213,12 +1213,28 @@
             image.draggable = false;
             return image;
         }
-        const placeholder = document.createElement('div');
+        const placeholder = document.createElement('span');
         placeholder.className = placeholderClass;
         placeholder.textContent = '📦';
         placeholder.style.display = 'grid';
         placeholder.style.placeItems = 'center';
         return placeholder;
+    }
+
+    function itemThumbnailWithColor(item, placeholderClass) {
+        const thumbnail = document.createElement('span');
+        thumbnail.className = 'storage-item-thumbnail';
+        thumbnail.append(itemVisual(item, placeholderClass));
+        const color = typeof item.color === 'string' ? item.color.trim() : '';
+        if (/^#(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(color)) {
+            const dot = document.createElement('span');
+            dot.className = 'storage-item-color-dot';
+            dot.style.backgroundColor = color;
+            dot.setAttribute('role', 'img');
+            dot.setAttribute('aria-label', `录入颜色 ${color}`);
+            thumbnail.append(dot);
+        }
+        return thumbnail;
     }
 
     function findItem(itemId) {

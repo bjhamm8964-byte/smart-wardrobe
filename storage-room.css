@@ -421,6 +421,19 @@
 .storage-popover-row { width: 100%; padding: 4px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: zoom-in; }
 .storage-item-preview { display: block; width: 60px; padding: 0; border: 0; border-radius: 7px; overflow: hidden; background: transparent; cursor: zoom-in; }
 .storage-item-preview img { display: block; }
+.storage-item-thumbnail { position: relative; display: block; }
+.storage-item-color-dot {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 14px;
+    height: 14px;
+    box-sizing: border-box;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.58);
+    pointer-events: none;
+}
 
 .storage-marker-wrap.is-tracking { z-index: 25; }
 .storage-marker-wrap.is-tracking .storage-marker::before {
